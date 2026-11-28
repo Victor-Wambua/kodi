@@ -260,6 +260,7 @@ async function importTab(demo: Demo): Promise<HTMLElement> {
         h('p', null, M.import.summary(p.matched, p.exceptions, p.duplicates)),
         p.lines.length
           ? dataTable({
+              wide: true,
               caption: M.import.lineCaption,
               hideCaption: true,
               rows: p.lines,
@@ -431,6 +432,7 @@ async function exceptionsTab(): Promise<HTMLElement> {
     { class: 'stack' },
     h('p', { class: 'muted' }, ex.lead),
     dataTable({
+      wide: true,
       caption: ex.caption,
       hideCaption: true,
       rows,
@@ -530,6 +532,7 @@ async function paymentsTab(): Promise<HTMLElement> {
       h('p', { class: 'muted' }, p.lead),
       rows.length
         ? dataTable({
+            wide: true,
             caption: p.caption,
             hideCaption: true,
             rows,
@@ -608,7 +611,13 @@ export async function moneyPage(query: URLSearchParams, demo: Demo): Promise<Ren
   const title = caretaker ? M.titleCaretaker : M.title;
   return {
     title,
-    node: h('div', { class: 'stack' }, pageHead(title, M.lead), tabs(tab, caretaker), body),
+    node: h(
+      'div',
+      { class: 'stack' },
+      pageHead(title, caretaker ? M.leadCaretaker : M.lead),
+      tabs(tab, caretaker),
+      body,
+    ),
   };
 }
 

@@ -129,6 +129,8 @@ export function dataTable<T>(opts: {
   footer?: Child[];
   hideCaption?: boolean;
   empty?: Child;
+  /** A table with many columns switches to stacked cards earlier (below 52rem of its own width instead of 36rem). */
+  wide?: boolean;
 }): HTMLElement {
   if (opts.rows.length === 0 && opts.empty) return h('div', null, opts.empty as Child);
   const head = h(
@@ -162,7 +164,7 @@ export function dataTable<T>(opts: {
       ),
     ),
   );
-  return h(
+  const wrap = h(
     'div',
     { class: 'table-wrap' },
     h(
@@ -174,6 +176,17 @@ export function dataTable<T>(opts: {
       opts.footer ? h('tfoot', { role: 'rowgroup' }, ...opts.footer) : null,
     ),
   );
+  // Switch between a real table and stacked cards by the table's own width, not the screen's,
+  // so a table in a narrow column or beside the sidebar still reads well.
+  const table = wrap.querySelector('table') as HTMLTableElement;
+  const limit = (opts.wide ? 52 : 36) * 16;
+  const apply = (width: number) => table.classList.toggle('is-cards', width < limit);
+  if (typeof ResizeObserver === 'undefined') apply(window.innerWidth);
+  else
+    new ResizeObserver((entries) =>
+      apply(entries[0]?.contentRect.width ?? window.innerWidth),
+    ).observe(wrap);
+  return wrap;
 }
 
 export const money = (n: number): HTMLElement => h('span', { class: 'nowrap' }, formatKes(n));

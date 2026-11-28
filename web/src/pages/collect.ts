@@ -119,6 +119,7 @@ export async function collectPage(query: URLSearchParams): Promise<RenderResult>
       overdue.length === 0
         ? empty(S.collect.none, S.collect.noneHint)
         : dataTable({
+            wide: true,
             caption: S.collect.caption,
             hideCaption: true,
             rows: overdue,

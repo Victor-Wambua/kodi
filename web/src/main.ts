@@ -25,7 +25,7 @@ import { clearLocal, current, restore } from './lib/session.ts';
 import { showUpdateBanner, watchForUpdate } from './lib/swUpdate.ts';
 import { S } from './strings.ts';
 import { notice } from './lib/components.ts';
-import { announce } from './lib/announce.ts';
+import { announce, clearToasts } from './lib/announce.ts';
 
 const boot = document.getElementById('boot');
 const mount = document.getElementById('app') as HTMLElement;
@@ -39,6 +39,7 @@ async function main(): Promise<void> {
 
   function showSignIn(reason: 'locked' | 'signed_out' | null): void {
     sessionLive = false;
+    clearToasts();
     clearLocal();
     shell.root.querySelector('.frame')?.classList.add('no-nav');
     const nav = shell.root.querySelector('.nav');

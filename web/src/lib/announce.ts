@@ -30,3 +30,8 @@ export function toast(message: string): void {
   toasts.append(t);
   setTimeout(() => t.remove(), 5000);
 }
+
+/** Remove any toast still on screen, for example when someone signs out or another person signs in. */
+export function clearToasts(): void {
+  toasts?.replaceChildren();
+}

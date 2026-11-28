@@ -553,31 +553,31 @@ tr.is-total td {
   font-weight: 700;
 }
 
-@media (max-width: 47.99rem) {
-  table.cards,
-  table.cards tbody,
-  table.cards tr,
-  table.cards td,
-  table.cards tfoot,
-  table.cards th[scope='row'] {
+@media screen {
+  table.is-cards,
+  table.is-cards tbody,
+  table.is-cards tr,
+  table.is-cards td,
+  table.is-cards tfoot,
+  table.is-cards th[scope='row'] {
     display: block;
   }
-  table.cards thead {
+  table.is-cards thead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip: rect(0 0 0 0);
   }
-  table.cards tr {
+  table.is-cards tr {
     border: var(--rule-w) solid var(--rule);
     border-radius: var(--radius);
     background: var(--surface);
     padding: var(--s2) var(--s3);
     margin-bottom: var(--s3);
   }
-  table.cards td,
-  table.cards th[scope='row'] {
+  table.is-cards td,
+  table.is-cards th[scope='row'] {
     display: grid;
     grid-template-columns: minmax(6.5rem, 38%) 1fr;
     gap: var(--s3);
@@ -585,23 +585,23 @@ tr.is-total td {
     padding: var(--s1) 0;
     text-align: left;
   }
-  table.cards td::before {
+  table.is-cards td::before {
     content: attr(data-label);
     color: var(--ink-2);
     font-size: var(--step--1);
     font-weight: 600;
   }
-  table.cards td.num,
-  table.cards th.num {
+  table.is-cards td.num,
+  table.is-cards th.num {
     text-align: left;
   }
-  table.cards td[data-label='']::before {
+  table.is-cards td[data-label='']::before {
     content: none;
   }
-  table.cards td[data-label=''] {
+  table.is-cards td[data-label=''] {
     display: block;
   }
-  table.cards tfoot tr {
+  table.is-cards tfoot tr {
     border-width: 2px;
   }
 }
@@ -938,9 +938,6 @@ pre.draft {
 }
 
 /* ---- refinements from the first design review --------------------------------------------------- */
-.demo-bar .cluster > p {
-  flex: 1 1 22rem;
-}
 .try-panel {
   margin-top: var(--s2);
   padding-top: var(--s2);
@@ -981,8 +978,8 @@ main:focus,
     grid-column: auto;
   }
 }
-@media (max-width: 47.99rem) {
-  table.cards th[scope='row'] {
+@media screen {
+  table.is-cards th[scope='row'] {
     display: block;
     font-size: var(--step-1);
     padding: var(--s1) 0 var(--s2);
@@ -991,63 +988,17 @@ main:focus,
   }
 }
 
-/* ---- refinements from the first design review --------------------------------------------------- */
-.demo-bar .cluster > p {
-  flex: 1 1 22rem;
-}
-.try-panel {
-  margin-top: var(--s2);
-  padding-top: var(--s2);
-  border-top: var(--rule-w) solid var(--rule-strong);
-}
-.try-panel ol {
-  display: grid;
-  gap: var(--s2);
-  padding-left: 1.25rem;
-  max-width: 70ch;
-  font-size: var(--step-0);
-}
-#page-title:focus,
-main:focus,
-.progress:focus,
-.notice:focus {
-  outline: none;
-}
-.strip-legend {
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-}
-.strip-legend li {
-  grid-template-columns: 0.9rem 1fr;
-}
-.strip-legend li > :last-child {
-  grid-column: 2;
-  font-weight: 700;
-  text-align: left;
-}
-@media (max-width: 39.99rem) {
-  .strip-legend {
-    grid-template-columns: 1fr;
-  }
-  .strip-legend li {
-    grid-template-columns: 0.9rem 1fr auto;
-  }
-  .strip-legend li > :last-child {
-    grid-column: auto;
-  }
-}
-@media (max-width: 47.99rem) {
-  table.cards th[scope='row'] {
-    display: block;
-    font-size: var(--step-1);
-    padding: var(--s1) 0 var(--s2);
-    border-bottom: var(--rule-w) solid var(--rule);
-    margin-bottom: var(--s1);
-  }
-}
 .glance dd small {
   display: block;
   font-family: var(--font-text);
   font-size: var(--step--1);
   font-weight: 400;
   margin-top: var(--s1);
+}
+.demo-bar .cluster > p {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.who .btn {
+  white-space: nowrap;
 }

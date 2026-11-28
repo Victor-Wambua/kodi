@@ -104,6 +104,7 @@ async function runTab(): Promise<HTMLElement> {
         out,
         h('p', null, B.run.already(p.alreadyInvoiced)),
         dataTable({
+          wide: true,
           caption: B.run.caption,
           hideCaption: true,
           rows: p.items,
@@ -325,6 +326,7 @@ async function feesTab(): Promise<HTMLElement> {
       button(f.selectNone, { small: true, onclick: () => setAll(false) }),
     ),
     dataTable({
+      wide: true,
       caption: f.caption,
       hideCaption: true,
       rows: p.items,

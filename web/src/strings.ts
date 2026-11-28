@@ -299,6 +299,7 @@ export const S = {
   money: {
     title: 'Money in',
     titleCaretaker: 'Record cash',
+    leadCaretaker: 'Record cash received and see what came in.',
     lead: 'Record cash, import a statement, settle payments that need a person, and see what came in.',
     tabs: {
       record: 'Record a payment',

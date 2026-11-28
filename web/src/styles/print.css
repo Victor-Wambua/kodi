@@ -50,22 +50,22 @@
   tr {
     page-break-inside: avoid;
   }
-  table.cards,
-  table.cards tbody,
-  table.cards tr,
-  table.cards td {
+  table.is-cards,
+  table.is-cards tbody,
+  table.is-cards tr,
+  table.is-cards td {
     display: revert;
   }
-  table.cards thead {
+  table.is-cards thead {
     position: static;
     width: auto;
     height: auto;
     clip: auto;
   }
-  table.cards td::before {
+  table.is-cards td::before {
     content: none;
   }
-  table.cards tr {
+  table.is-cards tr {
     border: 0;
     padding: 0;
     margin: 0;
