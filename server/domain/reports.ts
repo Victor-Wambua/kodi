@@ -53,7 +53,7 @@ interface LeaseInfoRow {
 }
 
 export function leaseInfos(ctx: Ctx, opts: { propertyId?: number; leaseId?: number } = {}): LeaseInfo[] {
-  const scope = propertyFilter(ctx);
+  const scope = ctx.actor.role === 'tenant' ? { sql: 't.id = ?', params: [ctx.actor.tenantId ?? -1] } : propertyFilter(ctx);
   const today = nairobiDate(ctx.now());
   const rows = all<LeaseInfoRow>(
     ctx.db,

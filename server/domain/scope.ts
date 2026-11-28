@@ -31,6 +31,7 @@ export function assertLease(ctx: Ctx, leaseId: number): { propertyId: number; te
 
 /** SQL fragment and parameters limiting a query on `units u` to the actor's properties. */
 export function propertyFilter(ctx: Ctx, column = 'u.property_id'): { sql: string; params: number[] } {
+  if (ctx.actor.role === 'tenant') return { sql: '1=0', params: [] };
   const ids = ctx.actor.propertyIds;
   if (ids === null) return { sql: '1=1', params: [] };
   if (ids.length === 0) return { sql: '1=0', params: [] };
