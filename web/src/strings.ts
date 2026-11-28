@@ -68,7 +68,7 @@ export const S = {
   top: { signOut: 'Sign out', lock: 'Lock' },
   demo: {
     statement:
-      'Demo with invented data. It runs in this browser and nothing is sent anywhere unless you choose the mock gateway or the Safaricom sandbox when paying. No real money moves.',
+      'Demo with invented data, running in your browser. No real money moves. Payments are simulated unless you pick a gateway when paying.',
     reset: 'Reset demo',
     resetConfirmTitle: 'Reset the demo?',
     resetConfirmBody:

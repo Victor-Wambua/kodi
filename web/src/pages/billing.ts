@@ -331,10 +331,9 @@ async function feesTab(): Promise<HTMLElement> {
       columns: [
         {
           label: f.col.pick,
-          rowHeader: true,
           cell: (i) => boxes.get(i.sourceChargeId) as HTMLElement,
         },
-        { label: f.col.unit, cell: (i) => h('strong', null, i.unitCode) },
+        { label: f.col.unit, rowHeader: true, cell: (i) => h('strong', null, i.unitCode) },
         { label: f.col.tenant, cell: (i) => i.tenantName },
         { label: f.col.charge, cell: (i) => `${i.label} (${i.period})` },
         { label: f.col.days, num: true, cell: (i) => String(i.daysPastDue) },

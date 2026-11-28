@@ -44,8 +44,8 @@ export interface ApiFetchOptions {
   app: Fetchable;
   jar: CookieJar;
   realFetch: typeof fetch;
-  /** Called after a request that may have changed data. */
-  onWrite?: (path: string) => void;
+  /** Called after a request that may have changed data. A returned promise is awaited before the response is handed back, so a write is durable before it is acknowledged. */
+  onWrite?: (path: string, method: string) => void | Promise<void>;
   origin?: string;
 }
 
@@ -80,7 +80,7 @@ export function makeApiFetch({
     const fromHeaders = response.headers.getSetCookie?.() ?? [];
     jar.store(captured.length ? captured : fromHeaders);
     if (request.method !== 'GET' || url.pathname.startsWith('/api/pay/requests/'))
-      onWrite?.(url.pathname);
+      await onWrite?.(url.pathname, request.method);
     return response;
   };
 }

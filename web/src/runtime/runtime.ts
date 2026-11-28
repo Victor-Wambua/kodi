@@ -156,7 +156,12 @@ export async function startDemo(): Promise<Demo> {
     app,
     jar,
     realFetch: window.fetch.bind(window),
-    onWrite: schedule,
+    // A create, an edit or a sign-in is saved before the page is told it worked; a poll is saved shortly after.
+    onWrite: async (_path, method) => {
+      if (method === 'GET') return schedule();
+      if (timer) clearTimeout(timer);
+      await persist();
+    },
   });
 
   return {

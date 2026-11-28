@@ -39,6 +39,7 @@ async function main(): Promise<void> {
 
   function showSignIn(reason: 'locked' | 'signed_out' | null): void {
     clearLocal();
+    shell.root.querySelector('.frame')?.classList.add('no-nav');
     const nav = shell.root.querySelector('.nav');
     nav?.replaceChildren();
     shell.root.querySelector('.who')?.replaceChildren();
@@ -57,6 +58,7 @@ async function main(): Promise<void> {
     const me = await restore();
     if (!me) return showSignIn(signedOutReason);
     signedOutReason = null;
+    shell.root.querySelector('.frame')?.classList.remove('no-nav');
     shell.mountAuthed();
     registerRoutes();
     location.hash = location.hash && location.hash !== '#/signin' ? location.hash : '#/';

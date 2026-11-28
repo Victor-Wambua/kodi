@@ -929,3 +929,125 @@ pre.draft {
   padding: var(--gutter);
   text-align: center;
 }
+
+.frame.no-nav {
+  display: block;
+}
+.frame.no-nav .nav {
+  display: none;
+}
+
+/* ---- refinements from the first design review --------------------------------------------------- */
+.demo-bar .cluster > p {
+  flex: 1 1 22rem;
+}
+.try-panel {
+  margin-top: var(--s2);
+  padding-top: var(--s2);
+  border-top: var(--rule-w) solid var(--rule-strong);
+}
+.try-panel ol {
+  display: grid;
+  gap: var(--s2);
+  padding-left: 1.25rem;
+  max-width: 70ch;
+  font-size: var(--step-0);
+}
+#page-title:focus,
+main:focus,
+.progress:focus,
+.notice:focus {
+  outline: none;
+}
+.strip-legend {
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+}
+.strip-legend li {
+  grid-template-columns: 0.9rem 1fr;
+}
+.strip-legend li > :last-child {
+  grid-column: 2;
+  font-weight: 700;
+  text-align: left;
+}
+@media (max-width: 39.99rem) {
+  .strip-legend {
+    grid-template-columns: 1fr;
+  }
+  .strip-legend li {
+    grid-template-columns: 0.9rem 1fr auto;
+  }
+  .strip-legend li > :last-child {
+    grid-column: auto;
+  }
+}
+@media (max-width: 47.99rem) {
+  table.cards th[scope='row'] {
+    display: block;
+    font-size: var(--step-1);
+    padding: var(--s1) 0 var(--s2);
+    border-bottom: var(--rule-w) solid var(--rule);
+    margin-bottom: var(--s1);
+  }
+}
+
+/* ---- refinements from the first design review --------------------------------------------------- */
+.demo-bar .cluster > p {
+  flex: 1 1 22rem;
+}
+.try-panel {
+  margin-top: var(--s2);
+  padding-top: var(--s2);
+  border-top: var(--rule-w) solid var(--rule-strong);
+}
+.try-panel ol {
+  display: grid;
+  gap: var(--s2);
+  padding-left: 1.25rem;
+  max-width: 70ch;
+  font-size: var(--step-0);
+}
+#page-title:focus,
+main:focus,
+.progress:focus,
+.notice:focus {
+  outline: none;
+}
+.strip-legend {
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+}
+.strip-legend li {
+  grid-template-columns: 0.9rem 1fr;
+}
+.strip-legend li > :last-child {
+  grid-column: 2;
+  font-weight: 700;
+  text-align: left;
+}
+@media (max-width: 39.99rem) {
+  .strip-legend {
+    grid-template-columns: 1fr;
+  }
+  .strip-legend li {
+    grid-template-columns: 0.9rem 1fr auto;
+  }
+  .strip-legend li > :last-child {
+    grid-column: auto;
+  }
+}
+@media (max-width: 47.99rem) {
+  table.cards th[scope='row'] {
+    display: block;
+    font-size: var(--step-1);
+    padding: var(--s1) 0 var(--s2);
+    border-bottom: var(--rule-w) solid var(--rule);
+    margin-bottom: var(--s1);
+  }
+}
+.glance dd small {
+  display: block;
+  font-family: var(--font-text);
+  font-size: var(--step--1);
+  font-weight: 400;
+  margin-top: var(--s1);
+}

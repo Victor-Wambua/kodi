@@ -95,33 +95,53 @@ export function buildShell(demo: Demo, onSignedOut: () => void): Shell {
   const who = h('div', { class: 'who' });
   const frame = h('div', { class: 'frame' }, nav, outlet);
 
-  const tryThis = h(
-    'details',
-    { class: 'try no-print' },
-    h('summary', null, S.demo.tryTitle),
+  const tryPanel = h(
+    'div',
+    { id: 'try-panel', class: 'try-panel', hidden: true },
     h('ol', null, ...S.demo.steps.map((s) => h('li', null, s))),
+  );
+  const tryToggle = h(
+    'button',
+    {
+      type: 'button',
+      class: 'btn btn--small',
+      'aria-expanded': 'false',
+      'aria-controls': 'try-panel',
+      onclick: () => {
+        const open = tryToggle.getAttribute('aria-expanded') !== 'true';
+        tryToggle.setAttribute('aria-expanded', String(open));
+        tryPanel.hidden = !open;
+      },
+    },
+    S.demo.tryTitle,
   );
 
   const demoBar = h(
     'aside',
     { class: 'demo-bar no-print', 'aria-label': 'About this demo' },
-    h('div', { class: 'cluster' }, h('p', null, h('strong', null, 'Demo. '), S.demo.statement)),
     h(
       'div',
-      { class: 'cluster', style: undefined },
-      button(S.demo.reset, {
-        small: true,
-        onclick: () =>
-          confirmDialog(
-            S.demo.resetConfirmTitle,
-            [h('p', null, S.demo.resetConfirmBody)],
-            S.demo.reset,
-            () => demo.reset(),
-            true,
-          ),
-      }),
-      h('a', { href: 'https://github.com/Victor-Wambua/kodi' }, S.footer.source),
+      { class: 'cluster' },
+      h('p', null, h('strong', null, 'Demo. '), S.demo.statement),
+      h(
+        'div',
+        { class: 'cluster' },
+        tryToggle,
+        button(S.demo.reset, {
+          small: true,
+          onclick: () =>
+            confirmDialog(
+              S.demo.resetConfirmTitle,
+              [h('p', null, S.demo.resetConfirmBody)],
+              S.demo.reset,
+              () => demo.reset(),
+              true,
+            ),
+        }),
+        h('a', { href: 'https://github.com/Victor-Wambua/kodi' }, S.footer.source),
+      ),
     ),
+    tryPanel,
   );
 
   const top = h(
@@ -194,8 +214,6 @@ export function buildShell(demo: Demo, onSignedOut: () => void): Shell {
     }
     // On desktop the "More" entry is replaced by the full list; on phones the extra items live on the More page.
     nav.replaceChildren(list);
-    if (me.user.role !== 'tenant') root.querySelector('.top')?.after(tryThis);
-    else root.querySelector('.top')?.after(tryThis);
   }
 
   function setActive(path: string): void {
