@@ -1,6 +1,10 @@
 import { maskPhone } from '../../shared/phone.ts';
 import { matchLine, type Suggestion, type UnitIndexEntry } from '../../shared/matching.ts';
-import { parseStatement, type StatementLine, type StatementProblem } from '../../shared/statement.ts';
+import {
+  parseStatement,
+  type StatementLine,
+  type StatementProblem,
+} from '../../shared/statement.ts';
 import { nairobiDate } from '../../shared/time.ts';
 import { all, get, insert, run, tx } from '../db/core.ts';
 import { badRequest, conflict, notFound, unprocessable } from '../lib/errors.ts';
@@ -11,7 +15,11 @@ import { paymentBySource, paymentByMpesaReceipt, recordPayment } from './ledger.
 /** Per line: what Kodi would do with it. Only `matched` is ever applied without a person. */
 export type LineOutcome =
   | { kind: 'matched'; unitCode: string; tenantName: string; leaseId: number }
-  | { kind: 'exception'; reason: 'no_account' | 'unknown_account' | 'after_lease_end'; suggestions: Suggestion[] }
+  | {
+      kind: 'exception';
+      reason: 'no_account' | 'unknown_account' | 'after_lease_end';
+      suggestions: Suggestion[];
+    }
   | { kind: 'duplicate'; receipt: string };
 
 export interface PreviewLine {
@@ -73,14 +81,22 @@ const known = (ctx: Ctx, receipt: string): boolean =>
 export type PhoneHasher = (normalisedPhone: string) => Promise<string>;
 
 /** Classify every line of a statement without writing anything. */
-export async function previewImport(ctx: Ctx, csv: string, hashPhone: PhoneHasher): Promise<ImportPreview> {
+export async function previewImport(
+  ctx: Ctx,
+  csv: string,
+  hashPhone: PhoneHasher,
+): Promise<ImportPreview> {
   const parsed = parseStatement(csv);
   const lines: PreviewLine[] = [];
   const hashes = new Map<string, string>();
-  for (const l of parsed.lines) if (l.phone && !hashes.has(l.phone)) hashes.set(l.phone, await hashPhone(l.phone));
+  for (const l of parsed.lines)
+    if (l.phone && !hashes.has(l.phone)) hashes.set(l.phone, await hashPhone(l.phone));
   const indexByDate = new Map<string, UnitIndexEntry[]>();
   const names = new Map<number, string>(
-    all<{ id: number; name: string }>(ctx.db, `SELECT l.id, t.name FROM leases l JOIN tenants t ON t.id = l.tenant_id`).map((r) => [r.id, r.name]),
+    all<{ id: number; name: string }>(
+      ctx.db,
+      `SELECT l.id, t.name FROM leases l JOIN tenants t ON t.id = l.tenant_id`,
+    ).map((r) => [r.id, r.name]),
   );
   let matched = 0;
   let exceptions = 0;
@@ -96,18 +112,40 @@ export async function previewImport(ctx: Ctx, csv: string, hashPhone: PhoneHashe
       lines.push({ line: withMask, outcome: { kind: 'duplicate', receipt: l.receipt } });
       continue;
     }
-    const m = matchLine({ account: l.account, phoneHash: l.phone ? (hashes.get(l.phone) ?? null) : null }, index);
+    const m = matchLine(
+      { account: l.account, phoneHash: l.phone ? (hashes.get(l.phone) ?? null) : null },
+      index,
+    );
     if (m.kind === 'matched') {
       matched += 1;
       totalKes += l.amount;
       const unit = index.find((u) => u.unitId === m.unitId);
-      lines.push({ line: withMask, outcome: { kind: 'matched', unitCode: unit?.code ?? '', tenantName: names.get(m.leaseId) ?? '', leaseId: m.leaseId } });
+      lines.push({
+        line: withMask,
+        outcome: {
+          kind: 'matched',
+          unitCode: unit?.code ?? '',
+          tenantName: names.get(m.leaseId) ?? '',
+          leaseId: m.leaseId,
+        },
+      });
     } else {
       exceptions += 1;
-      lines.push({ line: withMask, outcome: { kind: 'exception', reason: m.reason, suggestions: m.suggestions } });
+      lines.push({
+        line: withMask,
+        outcome: { kind: 'exception', reason: m.reason, suggestions: m.suggestions },
+      });
     }
   }
-  return { lines, skipped: parsed.skipped, errors: parsed.errors, matched, exceptions, duplicates, totalKes };
+  return {
+    lines,
+    skipped: parsed.skipped,
+    errors: parsed.errors,
+    matched,
+    exceptions,
+    duplicates,
+    totalKes,
+  };
 }
 
 export interface ImportResult {
@@ -123,9 +161,16 @@ export interface ImportResult {
  * Apply a statement: matched lines become payments (idempotent by receipt), everything else is
  * queued as an exception with suggestions. Importing the same file again records nothing new.
  */
-export async function applyImport(ctx: Ctx, filename: string, csv: string, fileHash: string, hashPhone: PhoneHasher): Promise<ImportResult> {
+export async function applyImport(
+  ctx: Ctx,
+  filename: string,
+  csv: string,
+  fileHash: string,
+  hashPhone: PhoneHasher,
+): Promise<ImportResult> {
   const preview = await previewImport(ctx, csv, hashPhone);
-  if (preview.lines.length === 0 && preview.errors.length > 0) throw badRequest(preview.errors[0]?.message ?? 'The file could not be read.', 'csv');
+  if (preview.lines.length === 0 && preview.errors.length > 0)
+    throw badRequest(preview.errors[0]?.message ?? 'The file could not be read.', 'csv');
   return tx(ctx.db, () => {
     let matched = 0;
     let exceptions = 0;
@@ -182,8 +227,21 @@ export async function applyImport(ctx: Ctx, filename: string, csv: string, fileH
         exceptions += 1;
       }
     }
-    audit(ctx, 'import.apply', 'import', importId, { filename, matched, exceptions, duplicates, skipped: preview.skipped.length });
-    return { importId, matched, exceptions, duplicates, skipped: preview.skipped.length, errors: preview.errors.length };
+    audit(ctx, 'import.apply', 'import', importId, {
+      filename,
+      matched,
+      exceptions,
+      duplicates,
+      skipped: preview.skipped.length,
+    });
+    return {
+      importId,
+      matched,
+      exceptions,
+      duplicates,
+      skipped: preview.skipped.length,
+      errors: preview.errors.length,
+    };
   });
 }
 
@@ -215,7 +273,11 @@ export function listExceptions(ctx: Ctx, status: 'open' | 'all' = 'open'): Excep
  * A person decides which lease an exception belongs to. The payment is recorded exactly once (by
  * its receipt), and the exception is closed with who decided and when.
  */
-export function resolveException(ctx: Ctx, id: number, leaseId: number): { paymentId: number; alreadyRecorded: boolean } {
+export function resolveException(
+  ctx: Ctx,
+  id: number,
+  leaseId: number,
+): { paymentId: number; alreadyRecorded: boolean } {
   return tx(ctx.db, () => {
     const ex = get<{
       id: number;
@@ -226,9 +288,14 @@ export function resolveException(ctx: Ctx, id: number, leaseId: number): { payme
       amount_kes: number;
       paid_at: number;
       phone_masked: string | null;
-    }>(ctx.db, 'SELECT id, kind, status, source_ref, mpesa_receipt, amount_kes, paid_at, phone_masked FROM exceptions WHERE id = ?', id);
+    }>(
+      ctx.db,
+      'SELECT id, kind, status, source_ref, mpesa_receipt, amount_kes, paid_at, phone_masked FROM exceptions WHERE id = ?',
+      id,
+    );
     if (!ex) throw notFound('That exception does not exist.');
-    if (ex.status !== 'open') throw conflict('That exception has already been dealt with.', 'already_resolved');
+    if (ex.status !== 'open')
+      throw conflict('That exception has already been dealt with.', 'already_resolved');
     const lease = get<{ unit_code: string; tenant: string }>(
       ctx.db,
       `SELECT u.code AS unit_code, t.name AS tenant FROM leases l JOIN units u ON u.id = l.unit_id JOIN tenants t ON t.id = l.tenant_id WHERE l.id = ?`,
@@ -255,7 +322,11 @@ export function resolveException(ctx: Ctx, id: number, leaseId: number): { payme
       ctx.now(),
       id,
     );
-    audit(ctx, 'exception.resolve', 'exception', id, { leaseId, paymentId: r.payment.id, alreadyRecorded: r.alreadyRecorded });
+    audit(ctx, 'exception.resolve', 'exception', id, {
+      leaseId,
+      paymentId: r.payment.id,
+      alreadyRecorded: r.alreadyRecorded,
+    });
     return { paymentId: r.payment.id, alreadyRecorded: r.alreadyRecorded };
   });
 }
@@ -265,8 +336,16 @@ export function dismissException(ctx: Ctx, id: number, reason: string): void {
   tx(ctx.db, () => {
     const ex = get<{ status: string }>(ctx.db, 'SELECT status FROM exceptions WHERE id = ?', id);
     if (!ex) throw notFound('That exception does not exist.');
-    if (ex.status !== 'open') throw conflict('That exception has already been dealt with.', 'already_resolved');
-    run(ctx.db, `UPDATE exceptions SET status = 'dismissed', resolution = ?, resolved_by = ?, resolved_at = ? WHERE id = ?`, reason, ctx.actor.id, ctx.now(), id);
+    if (ex.status !== 'open')
+      throw conflict('That exception has already been dealt with.', 'already_resolved');
+    run(
+      ctx.db,
+      `UPDATE exceptions SET status = 'dismissed', resolution = ?, resolved_by = ?, resolved_at = ? WHERE id = ?`,
+      reason,
+      ctx.actor.id,
+      ctx.now(),
+      id,
+    );
     audit(ctx, 'exception.dismiss', 'exception', id, { reason });
   });
 }

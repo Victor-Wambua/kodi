@@ -6,7 +6,12 @@ import { verifyBooks } from '../server/domain/books.ts';
 import type { Actor } from '../server/domain/context.ts';
 import { listExceptions, resolveException } from '../server/domain/imports.ts';
 import { leaseBalance } from '../server/domain/ledger.ts';
-import { createPayRequest, listPayRequests, refreshPayRequest, type Gateways } from '../server/domain/payRequests.ts';
+import {
+  createPayRequest,
+  listPayRequests,
+  refreshPayRequest,
+  type Gateways,
+} from '../server/domain/payRequests.ts';
 import { GatewayError, type Gateway } from '../server/gateway/client.ts';
 import { createSimulator } from '../server/gateway/simulator.ts';
 import type { GatewayPayment } from '../shared/gateway.ts';
@@ -18,12 +23,32 @@ async function setup(opts: { cap?: number } = {}) {
   const staff = ctxFor(db, undefined, OWNER);
   staff.clock.set('2026-11-28');
   applyRun(staff, '2026-11', { count: 1, total: 15_000 });
-  const tenant: Actor = { id: 9, name: 'Test Tenant', role: 'tenant', tenantId: w.tenantId, propertyIds: [] };
+  const tenant: Actor = {
+    id: 9,
+    name: 'Test Tenant',
+    role: 'tenant',
+    tenantId: w.tenantId,
+    propertyIds: [],
+  };
   const ctx = { ...staff, actor: tenant };
-  const sim = createSimulator({ now: ctx.now, ...(opts.cap === undefined ? {} : { cap: opts.cap }) });
-  const gateways: Gateways = { simulator: sim, gateway: createSimulator({ now: ctx.now, cap: 1_000 }), sandbox: createSimulator({ now: ctx.now, cap: 100 }) };
+  const sim = createSimulator({
+    now: ctx.now,
+    ...(opts.cap === undefined ? {} : { cap: opts.cap }),
+  });
+  const gateways: Gateways = {
+    simulator: sim,
+    gateway: createSimulator({ now: ctx.now, cap: 1_000 }),
+    sandbox: createSimulator({ now: ctx.now, cap: 100 }),
+  };
   const pay = (over: Partial<Parameters<typeof createPayRequest>[3]> = {}) =>
-    createPayRequest(ctx, gateways, true, { leaseId: w.leaseId, amountKes: 8_000, phone: '0712 000 111', provider: 'simulator', idempotencyKey: 'key-0001-abcd', ...over });
+    createPayRequest(ctx, gateways, true, {
+      leaseId: w.leaseId,
+      amountKes: 8_000,
+      phone: '0712 000 111',
+      provider: 'simulator',
+      idempotencyKey: 'key-0001-abcd',
+      ...over,
+    });
   return { db, w, ctx, staff, sim, gateways, pay };
 }
 
@@ -130,12 +155,27 @@ describe('paying by prompt', () => {
   it('a success with the wrong amount is refused as a mismatch, not applied', async () => {
     const { db, w, ctx, pay } = await setup();
     const liar: Gateway = {
-      config: async () => ({ mode: 'x', currency: 'KES', limits: { amount_min: 1, amount_max: 1, publishable_key_max_amount: 1 }, scenarios: [], moves_real_money: false }),
-      createPayment: async (input) => ({ payment: payment({ amount: input.amount + 500, reference: input.reference }), replayed: false }),
+      config: async () => ({
+        mode: 'x',
+        currency: 'KES',
+        limits: { amount_min: 1, amount_max: 1, publishable_key_max_amount: 1 },
+        scenarios: [],
+        moves_real_money: false,
+      }),
+      createPayment: async (input) => ({
+        payment: payment({ amount: input.amount + 500, reference: input.reference }),
+        replayed: false,
+      }),
       getPayment: async () => payment({}),
     };
     const gateways: Gateways = { simulator: liar };
-    const out = await createPayRequest(ctx, gateways, false, { leaseId: w.leaseId, amountKes: 8_000, phone: '0712000111', provider: 'simulator', idempotencyKey: 'key-liar-0001' });
+    const out = await createPayRequest(ctx, gateways, false, {
+      leaseId: w.leaseId,
+      amountKes: 8_000,
+      phone: '0712000111',
+      provider: 'simulator',
+      idempotencyKey: 'key-liar-0001',
+    });
     assert.equal(out.status, 'needs_review');
     assert.ok(out.flags.includes('amount_mismatch'));
     assert.equal(leaseBalance(db, w.leaseId).paid, 0);
@@ -156,7 +196,13 @@ describe('paying by prompt', () => {
       },
     };
     const gateways: Gateways = { simulator: flaky };
-    const input = { leaseId: w.leaseId, amountKes: 8_000, phone: '0712000111', provider: 'simulator' as const, idempotencyKey: 'key-flaky-0001' };
+    const input = {
+      leaseId: w.leaseId,
+      amountKes: 8_000,
+      phone: '0712000111',
+      provider: 'simulator' as const,
+      idempotencyKey: 'key-flaky-0001',
+    };
     const first = await createPayRequest(ctx, gateways, false, input);
     assert.equal(first.status, 'creating');
     const retry = await createPayRequest(ctx, gateways, false, input);
@@ -168,36 +214,63 @@ describe('paying by prompt', () => {
 
   it('refuses a second prompt while one is waiting, an amount above what is owed, and a bad number', async () => {
     const { pay } = await setup();
-    await assert.rejects(pay({ amountKes: 20_000, idempotencyKey: 'key-over-0001' }), /up to KES 15,000/);
-    await assert.rejects(pay({ phone: '12345', idempotencyKey: 'key-bad-00001' }), /Safaricom number/);
+    await assert.rejects(
+      pay({ amountKes: 20_000, idempotencyKey: 'key-over-0001' }),
+      /up to KES 15,000/,
+    );
+    await assert.rejects(
+      pay({ phone: '12345', idempotencyKey: 'key-bad-00001' }),
+      /Safaricom number/,
+    );
     await pay();
     await assert.rejects(pay({ idempotencyKey: 'key-second-001' }), /already waiting/);
   });
 
   it('the mock gateway refuses over its KES 1,000 cap with a plain message and sends nothing', async () => {
     const { pay, gateways } = await setup();
-    await assert.rejects(pay({ provider: 'gateway', amountKes: 8_000, idempotencyKey: 'key-cap-00001' }), /accepts up to KES 1,000/);
+    await assert.rejects(
+      pay({ provider: 'gateway', amountKes: 8_000, idempotencyKey: 'key-cap-00001' }),
+      /accepts up to KES 1,000/,
+    );
     const g = gateways.gateway as ReturnType<typeof createSimulator>;
     assert.equal(g.state().payments.length, 0);
   });
 
   it('the sandbox needs the acknowledgement, never remembers it, and charges a flat KES 1', async () => {
     const { db, w, ctx, gateways, pay } = await setup();
-    await assert.rejects(pay({ provider: 'sandbox', idempotencyKey: 'key-sbx-00001' }), /real prompt/);
-    const r = await pay({ provider: 'sandbox', sandboxAcknowledged: true, idempotencyKey: 'key-sbx-00002', amountKes: 8_000 });
+    await assert.rejects(
+      pay({ provider: 'sandbox', idempotencyKey: 'key-sbx-00001' }),
+      /real prompt/,
+    );
+    const r = await pay({
+      provider: 'sandbox',
+      sandboxAcknowledged: true,
+      idempotencyKey: 'key-sbx-00002',
+      amountKes: 8_000,
+    });
     assert.equal(r.chargedKes, 1);
     assert.equal(r.amountKes, 8_000);
     ctx.clock.advance(5_000);
     const done = await refreshPayRequest(ctx, gateways, r.id);
     assert.equal(done.status, 'succeeded');
     assert.equal(leaseBalance(db, w.leaseId).paid, 1); // only what the test charge really was
-    assert.equal(all(db, `SELECT * FROM audit_log WHERE detail LIKE '%sandboxAcknowledged%'`).length, 0);
+    assert.equal(
+      all(db, `SELECT * FROM audit_log WHERE detail LIKE '%sandboxAcknowledged%'`).length,
+      0,
+    );
   });
 
   it('scenarios are refused when not allowed, and for the sandbox', async () => {
     const { ctx, w, gateways } = await setup();
     await assert.rejects(
-      createPayRequest(ctx, gateways, false, { leaseId: w.leaseId, amountKes: 100, phone: '0712000111', provider: 'simulator', scenario: 'wrong_pin', idempotencyKey: 'key-scn-00001' }),
+      createPayRequest(ctx, gateways, false, {
+        leaseId: w.leaseId,
+        amountKes: 100,
+        phone: '0712000111',
+        provider: 'simulator',
+        scenario: 'wrong_pin',
+        idempotencyKey: 'key-scn-00001',
+      }),
       /not available/,
     );
   });
@@ -205,7 +278,16 @@ describe('paying by prompt', () => {
   it('a tenant cannot pay or look at another tenant’s lease', async () => {
     const { db, ctx, gateways } = await setup();
     const other = seedWorld(db, { code: 'B202' });
-    await assert.rejects(createPayRequest(ctx, gateways, true, { leaseId: other.leaseId, amountKes: 100, phone: '0712000111', provider: 'simulator', idempotencyKey: 'key-other-0001' }), /does not exist/);
+    await assert.rejects(
+      createPayRequest(ctx, gateways, true, {
+        leaseId: other.leaseId,
+        amountKes: 100,
+        phone: '0712000111',
+        provider: 'simulator',
+        idempotencyKey: 'key-other-0001',
+      }),
+      /does not exist/,
+    );
   });
 
   it('lists requests so a reload can resume one in flight', async () => {

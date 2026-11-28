@@ -19,17 +19,37 @@ export interface DepositSummary {
 }
 
 export function depositSummary(db: Db, leaseId: number): DepositSummary {
-  const lease = get<{ deposit_kes: number }>(db, 'SELECT deposit_kes FROM leases WHERE id = ?', leaseId);
+  const lease = get<{ deposit_kes: number }>(
+    db,
+    'SELECT deposit_kes FROM leases WHERE id = ?',
+    leaseId,
+  );
   if (!lease) throw notFound('That lease does not exist.');
-  const sum = (kind: string) => scalar<number>(db, `SELECT COALESCE(SUM(amount_kes),0) FROM deposits WHERE lease_id = ? AND kind = ?`, [leaseId, kind], 0);
+  const sum = (kind: string) =>
+    scalar<number>(
+      db,
+      `SELECT COALESCE(SUM(amount_kes),0) FROM deposits WHERE lease_id = ? AND kind = ?`,
+      [leaseId, kind],
+      0,
+    );
   const receivedKes = sum('receipt');
   const deductedKes = sum('deduction');
   const refundedKes = sum('refund');
-  return { requiredKes: lease.deposit_kes, receivedKes, deductedKes, refundedKes, heldKes: receivedKes - deductedKes - refundedKes };
+  return {
+    requiredKes: lease.deposit_kes,
+    receivedKes,
+    deductedKes,
+    refundedKes,
+    heldKes: receivedKes - deductedKes - refundedKes,
+  };
 }
 
 const leaseEnded = (ctx: Ctx, leaseId: number): boolean => {
-  const l = get<{ ended: string | null }>(ctx.db, `SELECT COALESCE(ended_on, end_date) AS ended FROM leases WHERE id = ?`, leaseId);
+  const l = get<{ ended: string | null }>(
+    ctx.db,
+    `SELECT COALESCE(ended_on, end_date) AS ended FROM leases WHERE id = ?`,
+    leaseId,
+  );
   return !!l?.ended && l.ended < nairobiDate(ctx.now());
 };
 
@@ -44,7 +64,11 @@ export interface DepositEntryRow {
 }
 
 export const depositEntries = (db: Db, leaseId: number): DepositEntryRow[] =>
-  all<DepositEntryRow>(db, 'SELECT id, kind, amount_kes, category, reason, evidence, at FROM deposits WHERE lease_id = ? ORDER BY id', leaseId);
+  all<DepositEntryRow>(
+    db,
+    'SELECT id, kind, amount_kes, category, reason, evidence, at FROM deposits WHERE lease_id = ? ORDER BY id',
+    leaseId,
+  );
 
 export interface ReceiveInput {
   leaseId: number;
@@ -54,15 +78,25 @@ export interface ReceiveInput {
   note: string;
 }
 
-export function receiveDeposit(ctx: Ctx, i: ReceiveInput): { id: number; alreadyRecorded: boolean } {
+export function receiveDeposit(
+  ctx: Ctx,
+  i: ReceiveInput,
+): { id: number; alreadyRecorded: boolean } {
   return tx(ctx.db, () => {
     assertLease(ctx, i.leaseId);
     const ref = `dep-in:${i.reference}`;
-    const existing = get<{ id: number }>(ctx.db, 'SELECT id FROM deposits WHERE source_ref = ?', ref);
+    const existing = get<{ id: number }>(
+      ctx.db,
+      'SELECT id FROM deposits WHERE source_ref = ?',
+      ref,
+    );
     if (existing) return { id: existing.id, alreadyRecorded: true };
     const s = depositSummary(ctx.db, i.leaseId);
     if (s.receivedKes + i.amount > s.requiredKes) {
-      throw conflict(`The deposit for this lease is KES ${s.requiredKes.toLocaleString('en-KE')} and KES ${s.receivedKes.toLocaleString('en-KE')} is already received.`, 'deposit_exceeds_required');
+      throw conflict(
+        `The deposit for this lease is KES ${s.requiredKes.toLocaleString('en-KE')} and KES ${s.receivedKes.toLocaleString('en-KE')} is already received.`,
+        'deposit_exceeds_required',
+      );
     }
     const id = insert(
       ctx.db,
@@ -104,25 +138,47 @@ export interface DeductInput {
  * Money kept for arrears is applied to what the tenant owes (oldest first); money kept for damage
  * or cleaning becomes income. Either way the deposit liability falls by exactly the amount.
  */
-export function deductDeposit(ctx: Ctx, i: DeductInput): { id: number; amount: number; alreadyRecorded: boolean } {
-  if (i.items.length < 1 || i.items.length > 12) throw unprocessable('List between 1 and 12 items.', 'items');
+export function deductDeposit(
+  ctx: Ctx,
+  i: DeductInput,
+): { id: number; amount: number; alreadyRecorded: boolean } {
+  if (i.items.length < 1 || i.items.length > 12)
+    throw unprocessable('List between 1 and 12 items.', 'items');
   for (const it of i.items) {
-    if (!isPositiveKes(it.amount)) throw unprocessable('Each item needs a whole-shilling amount.', 'items');
-    if (it.description.trim().length < 3) throw unprocessable('Each item needs a description.', 'items');
+    if (!isPositiveKes(it.amount))
+      throw unprocessable('Each item needs a whole-shilling amount.', 'items');
+    if (it.description.trim().length < 3)
+      throw unprocessable('Each item needs a description.', 'items');
   }
   const amount = i.items.reduce((s, x) => s + x.amount, 0);
   return tx(ctx.db, () => {
     assertLease(ctx, i.leaseId);
     const ref = `dep-out:${i.reference}`;
-    const existing = get<{ id: number; amount_kes: number }>(ctx.db, 'SELECT id, amount_kes FROM deposits WHERE source_ref = ?', ref);
+    const existing = get<{ id: number; amount_kes: number }>(
+      ctx.db,
+      'SELECT id, amount_kes FROM deposits WHERE source_ref = ?',
+      ref,
+    );
     if (existing) return { id: existing.id, amount: existing.amount_kes, alreadyRecorded: true };
-    if (!leaseEnded(ctx, i.leaseId)) throw conflict('A deposit can only be deducted from after the lease has ended.', 'lease_not_ended');
+    if (!leaseEnded(ctx, i.leaseId))
+      throw conflict(
+        'A deposit can only be deducted from after the lease has ended.',
+        'lease_not_ended',
+      );
     const s = depositSummary(ctx.db, i.leaseId);
-    if (amount > s.heldKes) throw conflict(`Only KES ${s.heldKes.toLocaleString('en-KE')} of the deposit is held.`, 'exceeds_held');
+    if (amount > s.heldKes)
+      throw conflict(
+        `Only KES ${s.heldKes.toLocaleString('en-KE')} of the deposit is held.`,
+        'exceeds_held',
+      );
     let paymentId: number | null = null;
     if (i.category === 'arrears') {
       const owed = leaseBalance(ctx.db, i.leaseId).outstanding;
-      if (amount > owed) throw conflict(`The tenant owes KES ${owed.toLocaleString('en-KE')}, which is less than the amount you are keeping.`, 'exceeds_owed');
+      if (amount > owed)
+        throw conflict(
+          `The tenant owes KES ${owed.toLocaleString('en-KE')}, which is less than the amount you are keeping.`,
+          'exceeds_owed',
+        );
       paymentId = recordPayment(ctx, {
         leaseId: i.leaseId,
         amount,
@@ -160,7 +216,13 @@ export function deductDeposit(ctx: Ctx, i: DeductInput): { id: number; amount: n
         ],
       });
     }
-    audit(ctx, 'deposit.deduct', 'deposit', id, { leaseId: i.leaseId, amount, category: i.category, reason: i.reason, items: i.items });
+    audit(ctx, 'deposit.deduct', 'deposit', id, {
+      leaseId: i.leaseId,
+      amount,
+      category: i.category,
+      reason: i.reason,
+      items: i.items,
+    });
     return { id, amount, alreadyRecorded: false };
   });
 }
@@ -177,11 +239,23 @@ export function refundDeposit(ctx: Ctx, i: RefundInput): { id: number; alreadyRe
   return tx(ctx.db, () => {
     assertLease(ctx, i.leaseId);
     const ref = `dep-refund:${i.reference}`;
-    const existing = get<{ id: number }>(ctx.db, 'SELECT id FROM deposits WHERE source_ref = ?', ref);
+    const existing = get<{ id: number }>(
+      ctx.db,
+      'SELECT id FROM deposits WHERE source_ref = ?',
+      ref,
+    );
     if (existing) return { id: existing.id, alreadyRecorded: true };
-    if (!leaseEnded(ctx, i.leaseId)) throw conflict('A deposit can only be refunded after the lease has ended.', 'lease_not_ended');
+    if (!leaseEnded(ctx, i.leaseId))
+      throw conflict(
+        'A deposit can only be refunded after the lease has ended.',
+        'lease_not_ended',
+      );
     const s = depositSummary(ctx.db, i.leaseId);
-    if (i.amount > s.heldKes) throw conflict(`Only KES ${s.heldKes.toLocaleString('en-KE')} of the deposit is held.`, 'exceeds_held');
+    if (i.amount > s.heldKes)
+      throw conflict(
+        `Only KES ${s.heldKes.toLocaleString('en-KE')} of the deposit is held.`,
+        'exceeds_held',
+      );
     const id = insert(
       ctx.db,
       `INSERT INTO deposits (lease_id, kind, amount_kes, reason, source_ref, at, by) VALUES (?,?,?,?,?,?,?)`,

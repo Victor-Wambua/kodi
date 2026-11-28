@@ -11,7 +11,11 @@ export interface Billable {
 }
 
 /** The part of a period a lease covers: from its start date to its end date (null = open ended). */
-export function billableDays(period: string, leaseStart: string, leaseEnd: string | null): Billable {
+export function billableDays(
+  period: string,
+  leaseStart: string,
+  leaseEnd: string | null,
+): Billable {
   const dim = daysInMonth(period);
   const first = firstOfPeriod(period);
   const last = lastOfPeriod(period);

@@ -19,7 +19,11 @@ export function only(o: Obj, allowed: readonly string[]): void {
   }
 }
 
-export function str(o: Obj, key: string, opts: { min?: number; max?: number; optional?: boolean } = {}): string {
+export function str(
+  o: Obj,
+  key: string,
+  opts: { min?: number; max?: number; optional?: boolean } = {},
+): string {
   const v = o[key];
   if (v === undefined || v === null) {
     if (opts.optional) return '';
@@ -28,10 +32,13 @@ export function str(o: Obj, key: string, opts: { min?: number; max?: number; opt
   if (typeof v !== 'string') throw badRequest('Use text here.', key);
   const t = v.trim();
   const min = opts.min ?? (opts.optional ? 0 : 1);
-  if (t.length < min) throw badRequest(min <= 1 ? 'This field is required.' : `Use at least ${min} characters.`, key);
-  if (t.length > (opts.max ?? 200)) throw badRequest(`Use at most ${opts.max ?? 200} characters.`, key);
+  if (t.length < min)
+    throw badRequest(min <= 1 ? 'This field is required.' : `Use at least ${min} characters.`, key);
+  if (t.length > (opts.max ?? 200))
+    throw badRequest(`Use at most ${opts.max ?? 200} characters.`, key);
   // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(t)) throw badRequest('Remove the control characters.', key);
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(t))
+    throw badRequest('Remove the control characters.', key);
   return t;
 }
 
@@ -49,10 +56,16 @@ export function kes(o: Obj, key: string, opts: { min?: number; max?: number } = 
     throw badRequest('Enter a whole number of shillings, without cents.', key);
   }
   if (!isKes(v) || v < (opts.min ?? 1)) {
-    throw badRequest(`Enter an amount from KES ${opts.min ?? 1} up to KES ${(opts.max ?? MAX_KES).toLocaleString('en-KE')}.`, key);
+    throw badRequest(
+      `Enter an amount from KES ${opts.min ?? 1} up to KES ${(opts.max ?? MAX_KES).toLocaleString('en-KE')}.`,
+      key,
+    );
   }
   if (v > (opts.max ?? MAX_KES)) {
-    throw badRequest(`The most allowed here is KES ${(opts.max ?? MAX_KES).toLocaleString('en-KE')}.`, key);
+    throw badRequest(
+      `The most allowed here is KES ${(opts.max ?? MAX_KES).toLocaleString('en-KE')}.`,
+      key,
+    );
   }
   return v;
 }
@@ -82,7 +95,8 @@ export function period(o: Obj, key: string): string {
 
 export function id(value: unknown, field = 'id'): number {
   const n = typeof value === 'string' && /^\d{1,12}$/.test(value) ? Number(value) : value;
-  if (typeof n !== 'number' || !Number.isSafeInteger(n) || n < 1) throw badRequest('That id is not valid.', field);
+  if (typeof n !== 'number' || !Number.isSafeInteger(n) || n < 1)
+    throw badRequest('That id is not valid.', field);
   return n;
 }
 

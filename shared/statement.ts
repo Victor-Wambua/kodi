@@ -32,11 +32,29 @@ export interface ParsedStatement {
 }
 
 const ALIASES = {
-  receipt: ['receipt no', 'receipt no.', 'receipt number', 'receipt', 'code', 'transaction code', 'transaction id'],
+  receipt: [
+    'receipt no',
+    'receipt no.',
+    'receipt number',
+    'receipt',
+    'code',
+    'transaction code',
+    'transaction id',
+  ],
   time: ['completion time', 'time', 'date', 'received at', 'transaction date'],
   amount: ['paid in', 'amount', 'credit'],
   withdrawn: ['withdrawn', 'paid out', 'debit'],
-  account: ['a/c no', 'a/c no.', 'account', 'account no', 'account number', 'bill ref number', 'billrefnumber', 'ref', 'reference'],
+  account: [
+    'a/c no',
+    'a/c no.',
+    'account',
+    'account no',
+    'account number',
+    'bill ref number',
+    'billrefnumber',
+    'ref',
+    'reference',
+  ],
   phone: ['phone', 'msisdn', 'sender phone', 'other party info', 'other party'],
   name: ['name', 'sender', 'sender name', 'details'],
   status: ['transaction status', 'status'],
@@ -62,8 +80,20 @@ export function parseStatementTime(raw: string): number | null {
   const iso = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(s);
   const dmy = /^(\d{2})-(\d{2})-(\d{4})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(s);
   let parts: { date: string; h: number; mi: number; se: number } | null = null;
-  if (iso) parts = { date: iso[1] as string, h: Number(iso[2]), mi: Number(iso[3]), se: Number(iso[4] ?? 0) };
-  else if (dmy) parts = { date: `${dmy[3]}-${dmy[2]}-${dmy[1]}`, h: Number(dmy[4]), mi: Number(dmy[5]), se: Number(dmy[6] ?? 0) };
+  if (iso)
+    parts = {
+      date: iso[1] as string,
+      h: Number(iso[2]),
+      mi: Number(iso[3]),
+      se: Number(iso[4] ?? 0),
+    };
+  else if (dmy)
+    parts = {
+      date: `${dmy[3]}-${dmy[2]}-${dmy[1]}`,
+      h: Number(dmy[4]),
+      mi: Number(dmy[5]),
+      se: Number(dmy[6] ?? 0),
+    };
   if (parts) {
     if (!isDate(parts.date) || parts.h > 23 || parts.mi > 59 || parts.se > 59) return null;
     return startOfNairobiDay(parts.date) + ((parts.h * 60 + parts.mi) * 60 + parts.se) * 1000;
@@ -102,11 +132,13 @@ export function parseStatement(csv: string): ParsedStatement {
   if (col.receipt === undefined || col.time === undefined || col.amount === undefined) {
     result.errors.push({
       row: 1,
-      message: 'The first row must name these columns: Receipt No, Completion Time and Paid In. See the sample file.',
+      message:
+        'The first row must name these columns: Receipt No, Completion Time and Paid In. See the sample file.',
     });
     return result;
   }
-  const cell = (r: string[], f: Field): string => (col[f] === undefined ? '' : (r[col[f] as number] ?? '').trim());
+  const cell = (r: string[], f: Field): string =>
+    col[f] === undefined ? '' : (r[col[f] as number] ?? '').trim();
   const seen = new Set<string>();
   for (let i = 1; i < rows.length; i += 1) {
     const r = rows[i] as string[];
@@ -123,12 +155,18 @@ export function parseStatement(csv: string): ParsedStatement {
     }
     const receipt = cell(r, 'receipt').toUpperCase();
     if (!/^[A-Z0-9]{8,12}$/.test(receipt)) {
-      result.errors.push({ row: rowNo, message: 'The receipt number should be 8 to 12 letters and digits.' });
+      result.errors.push({
+        row: rowNo,
+        message: 'The receipt number should be 8 to 12 letters and digits.',
+      });
       continue;
     }
     const amount = parseAmount(paidIn);
     if (amount === 'cents') {
-      result.errors.push({ row: rowNo, message: 'The amount has cents. Kodi records whole shillings only.' });
+      result.errors.push({
+        row: rowNo,
+        message: 'The amount has cents. Kodi records whole shillings only.',
+      });
       continue;
     }
     if (amount === null) {
@@ -137,11 +175,17 @@ export function parseStatement(csv: string): ParsedStatement {
     }
     const paidAt = parseStatementTime(cell(r, 'time'));
     if (paidAt === null) {
-      result.errors.push({ row: rowNo, message: `"${cell(r, 'time')}" is not a date and time. Use 2026-11-28 14:05.` });
+      result.errors.push({
+        row: rowNo,
+        message: `"${cell(r, 'time')}" is not a date and time. Use 2026-11-28 14:05.`,
+      });
       continue;
     }
     if (seen.has(receipt)) {
-      result.skipped.push({ row: rowNo, message: `Receipt ${receipt} appears earlier in this file.` });
+      result.skipped.push({
+        row: rowNo,
+        message: `Receipt ${receipt} appears earlier in this file.`,
+      });
       continue;
     }
     seen.add(receipt);

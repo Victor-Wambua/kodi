@@ -22,7 +22,10 @@ export interface CreatePaymentInput {
 export interface Gateway {
   config(): Promise<GatewayConfig>;
   /** A repeat of the same key and body returns the same payment with `replayed: true`. */
-  createPayment(input: CreatePaymentInput, idempotencyKey: string): Promise<{ payment: GatewayPayment; replayed: boolean }>;
+  createPayment(
+    input: CreatePaymentInput,
+    idempotencyKey: string,
+  ): Promise<{ payment: GatewayPayment; replayed: boolean }>;
   getPayment(id: string): Promise<GatewayPayment>;
 }
 
@@ -50,7 +53,10 @@ export interface GatewaySettings {
 
 const TIMEOUT_MS = 12_000;
 
-export function createHttpGateway(settings: GatewaySettings, fetchImpl: () => typeof fetch = () => globalThis.fetch): Gateway {
+export function createHttpGateway(
+  settings: GatewaySettings,
+  fetchImpl: () => typeof fetch = () => globalThis.fetch,
+): Gateway {
   const base = settings.baseUrl.replace(/\/+$/, '');
 
   async function call<T>(
@@ -78,7 +84,9 @@ export function createHttpGateway(settings: GatewaySettings, fetchImpl: () => ty
       throw new GatewayError(
         0,
         aborted ? 'gateway_timeout' : 'gateway_unreachable',
-        aborted ? 'The payment gateway took too long to answer.' : 'The payment gateway could not be reached.',
+        aborted
+          ? 'The payment gateway took too long to answer.'
+          : 'The payment gateway could not be reached.',
       );
     } finally {
       clearTimeout(timer);
@@ -90,21 +98,37 @@ export function createHttpGateway(settings: GatewaySettings, fetchImpl: () => ty
       /* not JSON */
     }
     if (!res.ok) {
-      const err = (json as { error?: { code?: string; message?: string; field?: string } } | null)?.error;
+      const err = (json as { error?: { code?: string; message?: string; field?: string } } | null)
+        ?.error;
       const retry = Number(res.headers.get('Retry-After'));
-      throw new GatewayError(res.status, err?.code ?? 'gateway_error', err?.message ?? `The payment gateway answered ${res.status}.`, err?.field, Number.isFinite(retry) && retry > 0 ? retry : undefined);
+      throw new GatewayError(
+        res.status,
+        err?.code ?? 'gateway_error',
+        err?.message ?? `The payment gateway answered ${res.status}.`,
+        err?.field,
+        Number.isFinite(retry) && retry > 0 ? retry : undefined,
+      );
     }
     const data = (json as { data?: T } | null)?.data;
-    if (data === undefined || data === null) throw new GatewayError(res.status, 'gateway_bad_response', 'The gateway sent an empty answer.');
+    if (data === undefined || data === null)
+      throw new GatewayError(
+        res.status,
+        'gateway_bad_response',
+        'The gateway sent an empty answer.',
+      );
     return { data, status: res.status };
   }
 
   return {
     config: async () => (await call<GatewayConfig>('GET', '/v1/config', { auth: false })).data,
     createPayment: async (input, idempotencyKey) => {
-      const { data, status } = await call<GatewayPayment>('POST', '/v1/payments', { body: input, headers: { 'Idempotency-Key': idempotencyKey } });
+      const { data, status } = await call<GatewayPayment>('POST', '/v1/payments', {
+        body: input,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      });
       return { payment: data, replayed: status === 200 };
     },
-    getPayment: async (id) => (await call<GatewayPayment>('GET', `/v1/payments/${encodeURIComponent(id)}`)).data,
+    getPayment: async (id) =>
+      (await call<GatewayPayment>('GET', `/v1/payments/${encodeURIComponent(id)}`)).data,
   };
 }

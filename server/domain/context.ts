@@ -19,4 +19,10 @@ export interface Ctx {
   requestId: string;
 }
 
-export const SYSTEM_ACTOR: Actor = { id: null, name: 'System', role: 'owner', tenantId: null, propertyIds: null };
+export const SYSTEM_ACTOR: Actor = {
+  id: null,
+  name: 'System',
+  role: 'owner',
+  tenantId: null,
+  propertyIds: null,
+};

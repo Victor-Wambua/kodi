@@ -9,7 +9,8 @@ export interface BooksReport {
   creditTotal: number;
 }
 
-const n = (db: Db, sql: string, params: (string | number)[] = []) => scalar<number>(db, sql, params, 0);
+const n = (db: Db, sql: string, params: (string | number)[] = []) =>
+  scalar<number>(db, sql, params, 0);
 
 /**
  * The books check: every rule a ledger of rent has to satisfy, computed independently from the
@@ -27,14 +28,20 @@ export function verifyBooks(db: Db): BooksReport {
        FROM journal_entries e LEFT JOIN journal_lines l ON l.entry_id = e.id
       GROUP BY e.id HAVING d <> c OR d <> e.total_kes`,
   );
-  for (const u of unbalanced) problems.push(`journal entry ${u.id} does not balance (D ${u.d}, C ${u.c}, total ${u.total})`);
+  for (const u of unbalanced)
+    problems.push(`journal entry ${u.id} does not balance (D ${u.d}, C ${u.c}, total ${u.total})`);
 
   const debitTotal = n(db, `SELECT COALESCE(SUM(amount_kes),0) FROM journal_lines WHERE side='D'`);
   const creditTotal = n(db, `SELECT COALESCE(SUM(amount_kes),0) FROM journal_lines WHERE side='C'`);
-  if (debitTotal !== creditTotal) problems.push(`trial balance differs: debits ${debitTotal}, credits ${creditTotal}`);
+  if (debitTotal !== creditTotal)
+    problems.push(`trial balance differs: debits ${debitTotal}, credits ${creditTotal}`);
 
   const net = (account: string) =>
-    n(db, `SELECT COALESCE(SUM(CASE WHEN side='D' THEN amount_kes ELSE -amount_kes END),0) FROM journal_lines WHERE account = ?`, [account]);
+    n(
+      db,
+      `SELECT COALESCE(SUM(CASE WHEN side='D' THEN amount_kes ELSE -amount_kes END),0) FROM journal_lines WHERE account = ?`,
+      [account],
+    );
 
   const charged = n(db, `SELECT COALESCE(SUM(amount_kes),0) FROM charges`);
   const allocated = n(db, `SELECT COALESCE(SUM(amount_kes),0) FROM allocations`);
@@ -42,21 +49,33 @@ export function verifyBooks(db: Db): BooksReport {
   const paid = n(db, `SELECT COALESCE(SUM(amount_kes),0) FROM payments`);
 
   if (net(ACCOUNTS.receivable) !== charged - allocated - waived) {
-    problems.push(`receivable ${net(ACCOUNTS.receivable)} differs from charges - allocations - waivers ${charged - allocated - waived}`);
+    problems.push(
+      `receivable ${net(ACCOUNTS.receivable)} differs from charges - allocations - waivers ${charged - allocated - waived}`,
+    );
   }
   if (-net(ACCOUNTS.credits) !== paid - allocated) {
-    problems.push(`tenant credits ${-net(ACCOUNTS.credits)} differ from payments - allocations ${paid - allocated}`);
+    problems.push(
+      `tenant credits ${-net(ACCOUNTS.credits)} differ from payments - allocations ${paid - allocated}`,
+    );
   }
 
-  const dep = (kind: string) => n(db, `SELECT COALESCE(SUM(amount_kes),0) FROM deposits WHERE kind = ?`, [kind]);
+  const dep = (kind: string) =>
+    n(db, `SELECT COALESCE(SUM(amount_kes),0) FROM deposits WHERE kind = ?`, [kind]);
   const held = dep('receipt') - dep('deduction') - dep('refund');
-  if (-net(ACCOUNTS.deposits) !== held) problems.push(`deposits held ${-net(ACCOUNTS.deposits)} differ from receipts - deductions - refunds ${held}`);
+  if (-net(ACCOUNTS.deposits) !== held)
+    problems.push(
+      `deposits held ${-net(ACCOUNTS.deposits)} differ from receipts - deductions - refunds ${held}`,
+    );
 
-  const offsets = n(db, `SELECT COALESCE(SUM(amount_kes),0) FROM payments WHERE method = 'deposit_offset'`);
+  const offsets = n(
+    db,
+    `SELECT COALESCE(SUM(amount_kes),0) FROM payments WHERE method = 'deposit_offset'`,
+  );
   const expenses = n(db, `SELECT COALESCE(SUM(amount_kes),0) FROM expenses`);
   const remitted = n(db, `SELECT COALESCE(SUM(net_kes + commission_kes),0) FROM remittances`);
   const expectedCash = paid - offsets + dep('receipt') - dep('refund') - expenses - remitted;
-  if (net(ACCOUNTS.cash) !== expectedCash) problems.push(`cash ${net(ACCOUNTS.cash)} differs from the sub-ledgers ${expectedCash}`);
+  if (net(ACCOUNTS.cash) !== expectedCash)
+    problems.push(`cash ${net(ACCOUNTS.cash)} differs from the sub-ledgers ${expectedCash}`);
 
   const overPaid = all<{ id: number }>(
     db,
@@ -81,7 +100,8 @@ export function verifyBooks(db: Db): BooksReport {
           - (SELECT COALESCE(SUM(a.amount_kes),0) FROM allocations a JOIN charges c ON c.id = a.charge_id WHERE c.lease_id = l.id)
           - (SELECT COALESCE(SUM(w.amount_kes),0) FROM waivers w JOIN charges c ON c.id = w.charge_id WHERE c.lease_id = l.id) > 0`,
   );
-  for (const b of both) problems.push(`lease ${b.lease_id} has both unapplied credit and an unpaid balance`);
+  for (const b of both)
+    problems.push(`lease ${b.lease_id} has both unapplied credit and an unpaid balance`);
 
   return { ok: problems.length === 0, problems, debitTotal, creditTotal };
 }

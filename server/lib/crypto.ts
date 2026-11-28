@@ -5,14 +5,22 @@
 const enc = new TextEncoder();
 
 const hex = (b: ArrayBuffer | Uint8Array): string =>
-  Array.from(b instanceof Uint8Array ? b : new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+  Array.from(b instanceof Uint8Array ? b : new Uint8Array(b), (x) =>
+    x.toString(16).padStart(2, '0'),
+  ).join('');
 
 export async function sha256Hex(text: string): Promise<string> {
   return hex(await crypto.subtle.digest('SHA-256', enc.encode(text)));
 }
 
 export async function hmacHex(key: string, message: string): Promise<string> {
-  const k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const k = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(key),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
   return hex(await crypto.subtle.sign('HMAC', k, enc.encode(message)));
 }
 
@@ -22,7 +30,10 @@ export function randomHex(bytes: number): string {
 
 export function randomToken(bytes = 32): string {
   const raw = crypto.getRandomValues(new Uint8Array(bytes));
-  return btoa(String.fromCharCode(...raw)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return btoa(String.fromCharCode(...raw))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 
 /** Compare two strings in time that does not depend on where they first differ. */
@@ -41,14 +52,23 @@ export const DEFAULT_PBKDF2_ITERATIONS = 210_000;
  * `pbkdf2-sha256$iterations$salt$hash`. The parameters travel with the hash, so the cost can be
  * raised later and old hashes still verify.
  */
-export async function hashSecret(secret: string, iterations = DEFAULT_PBKDF2_ITERATIONS): Promise<string> {
+export async function hashSecret(
+  secret: string,
+  iterations = DEFAULT_PBKDF2_ITERATIONS,
+): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   return `pbkdf2-sha256$${iterations}$${hex(salt)}$${await derive(secret, salt, iterations)}`;
 }
 
 async function derive(secret: string, salt: Uint8Array, iterations: number): Promise<string> {
-  const base = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt as BufferSource, iterations }, base, 256);
+  const base = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, [
+    'deriveBits',
+  ]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: salt as BufferSource, iterations },
+    base,
+    256,
+  );
   return hex(bits);
 }
 

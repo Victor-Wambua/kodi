@@ -60,7 +60,12 @@ describe('demo seed (synthetic data)', () => {
     const r = await applyImport(ctx, 'sample.csv', csv, 'x', hashPhone);
     assert.deepEqual([r.matched, r.exceptions, r.duplicates], [2, 4, 1]);
     const ex = listExceptions(ctx);
-    assert.deepEqual(ex.map((e) => e.kind).sort(), ['after_lease_end', 'no_account', 'unknown_account', 'unknown_account']);
+    assert.deepEqual(ex.map((e) => e.kind).sort(), [
+      'after_lease_end',
+      'no_account',
+      'unknown_account',
+      'unknown_account',
+    ]);
     const typo = ex.find((e) => e.account_text === 'A1O3');
     assert.equal(typo?.suggestions[0]?.code, 'A103');
     const phone = ex.find((e) => e.kind === 'no_account');
@@ -87,12 +92,16 @@ describe('demo seed (synthetic data)', () => {
     assert.ok(e.endedWithDeposit.some((l) => l.unitCode === 'B201'));
     assert.ok(e.expiring.some((l) => l.unitCode === 'A104'));
     const rows = arrears(ctx);
-    for (let i = 1; i < rows.length; i += 1) assert.ok((rows[i - 1]?.overdueKes ?? 0) >= (rows[i]?.overdueKes ?? 0));
+    for (let i = 1; i < rows.length; i += 1)
+      assert.ok((rows[i - 1]?.overdueKes ?? 0) >= (rows[i]?.overdueKes ?? 0));
   });
 
   it('contains no real-looking personal data: only 0700 000 xxx numbers and invented names', async () => {
     const { db } = await demo('2026-11-28');
-    const t = (await import('../server/db/core.ts')).all<{ name: string; phone_masked: string | null }>(db, 'SELECT name, phone_masked FROM tenants');
+    const t = (await import('../server/db/core.ts')).all<{
+      name: string;
+      phone_masked: string | null;
+    }>(db, 'SELECT name, phone_masked FROM tenants');
     for (const row of t) {
       assert.match(row.name, / Demo$/);
       if (row.phone_masked) assert.match(row.phone_masked, /^2547\*\*\*\*\d{3}$/);

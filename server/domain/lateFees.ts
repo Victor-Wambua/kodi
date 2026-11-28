@@ -60,7 +60,11 @@ export function previewLateFees(ctx: Ctx, propertyId?: number): LateFeePreview {
     propertyId ?? null,
     propertyId ?? null,
   );
-  const feed = new Set(all<{ source_charge_id: number }>(ctx.db, 'SELECT source_charge_id FROM late_fee_items').map((r) => r.source_charge_id));
+  const feed = new Set(
+    all<{ source_charge_id: number }>(ctx.db, 'SELECT source_charge_id FROM late_fee_items').map(
+      (r) => r.source_charge_id,
+    ),
+  );
   const items: LateFeeItem[] = [];
   let onPlan = 0;
   for (const l of leases) {
@@ -68,7 +72,12 @@ export function previewLateFees(ctx: Ctx, propertyId?: number): LateFeePreview {
       onPlan += 1;
       continue;
     }
-    const policy: LateFeePolicy = { mode: l.late_fee_mode, flatKes: l.late_fee_flat_kes, percentBp: l.late_fee_percent_bp, capKes: l.late_fee_cap_kes };
+    const policy: LateFeePolicy = {
+      mode: l.late_fee_mode,
+      flatKes: l.late_fee_flat_kes,
+      percentBp: l.late_fee_percent_bp,
+      capKes: l.late_fee_cap_kes,
+    };
     for (const c of openCharges(ctx.db, l.id)) {
       if (feed.has(c.id) || !isLateFeeEligible(c, l.grace_days, runDate)) continue;
       const fee = lateFeeFor(policy, c.outstanding);
@@ -101,16 +110,28 @@ export interface LateFeeResult {
  * Charge the fees the landlord ticked. Each id must still be in a fresh preview, and the total the
  * landlord confirmed must match, so nothing is charged that was not on the screen.
  */
-export function applyLateFees(ctx: Ctx, input: { chargeIds: number[]; expectTotal: number; propertyId?: number }): LateFeeResult {
-  if (input.chargeIds.length === 0) throw unprocessable('Tick at least one fee to charge.', 'chargeIds');
+export function applyLateFees(
+  ctx: Ctx,
+  input: { chargeIds: number[]; expectTotal: number; propertyId?: number },
+): LateFeeResult {
+  if (input.chargeIds.length === 0)
+    throw unprocessable('Tick at least one fee to charge.', 'chargeIds');
   return tx(ctx.db, () => {
     const preview = previewLateFees(ctx, input.propertyId);
     const byId = new Map(preview.items.map((i) => [i.sourceChargeId, i]));
     const chosen = [...new Set(input.chargeIds)].map((id) => byId.get(id));
-    if (chosen.some((c) => c === undefined)) throw conflict('Things changed since you looked. Review the fees again before confirming.', 'stale_preview');
+    if (chosen.some((c) => c === undefined))
+      throw conflict(
+        'Things changed since you looked. Review the fees again before confirming.',
+        'stale_preview',
+      );
     const items = chosen as LateFeeItem[];
     const total = items.reduce((s, i) => s + i.fee, 0);
-    if (total !== input.expectTotal) throw conflict('The total is not what you confirmed. Review the fees again.', 'stale_preview');
+    if (total !== input.expectTotal)
+      throw conflict(
+        'The total is not what you confirmed. Review the fees again.',
+        'stale_preview',
+      );
     const period = currentPeriod(ctx.now());
     const runId = insert(
       ctx.db,
@@ -132,11 +153,22 @@ export function applyLateFees(ctx: Ctx, input: { chargeIds: number[]; expectTota
         amount: it.fee,
         dueDate: preview.runDate,
       });
-      insert(ctx.db, `INSERT INTO late_fee_items (run_id, source_charge_id, fee_charge_id, fee_kes) VALUES (?,?,?,?)`, runId, it.sourceChargeId, feeId, it.fee);
+      insert(
+        ctx.db,
+        `INSERT INTO late_fee_items (run_id, source_charge_id, fee_charge_id, fee_kes) VALUES (?,?,?,?)`,
+        runId,
+        it.sourceChargeId,
+        feeId,
+        it.fee,
+      );
       leases.add(it.leaseId);
     }
     for (const l of leases) settleLease(ctx, l);
-    audit(ctx, 'latefee.run', 'late_fee_run', runId, { items: items.length, total, runDate: preview.runDate });
+    audit(ctx, 'latefee.run', 'late_fee_run', runId, {
+      items: items.length,
+      total,
+      runDate: preview.runDate,
+    });
     return { runId, applied: items.length, total };
   });
 }

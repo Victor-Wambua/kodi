@@ -50,7 +50,8 @@ interface LeaseRow {
 
 /** Work out, without writing anything, what a monthly run would create. */
 export function previewRun(ctx: Ctx, period: string, propertyId?: number): RunPreview {
-  if (period > currentPeriod(ctx.now())) throw unprocessable('You can only invoice the current month or an earlier one.', 'period');
+  if (period > currentPeriod(ctx.now()))
+    throw unprocessable('You can only invoice the current month or an earlier one.', 'period');
   if (propertyId !== undefined) assertProperty(ctx, propertyId);
   const leases = all<LeaseRow>(
     ctx.db,
@@ -72,7 +73,12 @@ export function previewRun(ctx: Ctx, period: string, propertyId?: number): RunPr
     }
     const lines: InvoiceLine[] = [];
     const rent = prorate(l.rent_kes, b.days, b.daysInMonth);
-    if (rent > 0) lines.push({ kind: 'rent', label: b.days < b.daysInMonth ? `Rent (${b.days} of ${b.daysInMonth} days)` : 'Rent', amount: rent });
+    if (rent > 0)
+      lines.push({
+        kind: 'rent',
+        label: b.days < b.daysInMonth ? `Rent (${b.days} of ${b.daysInMonth} days)` : 'Rent',
+        amount: rent,
+      });
     for (const c of all<{ kind: ChargeKind; label: string; amount_kes: number }>(
       ctx.db,
       'SELECT kind, label, amount_kes FROM unit_charges WHERE unit_id = ? AND active = 1 ORDER BY id',
@@ -109,11 +115,19 @@ export interface RunResult {
  * confirmed; if the data has changed since, the run is refused instead of creating something the
  * landlord did not see. Running it again for the same month creates nothing.
  */
-export function applyRun(ctx: Ctx, period: string, expect: { count: number; total: number }, propertyId?: number): RunResult {
+export function applyRun(
+  ctx: Ctx,
+  period: string,
+  expect: { count: number; total: number },
+  propertyId?: number,
+): RunResult {
   return tx(ctx.db, () => {
     const preview = previewRun(ctx, period, propertyId);
     if (preview.items.length !== expect.count || preview.total !== expect.total) {
-      throw conflict('Things changed since you looked. Review the run again before confirming.', 'stale_preview');
+      throw conflict(
+        'Things changed since you looked. Review the run again before confirming.',
+        'stale_preview',
+      );
     }
     for (const it of preview.items) {
       const invoiceId = insert(
@@ -127,11 +141,23 @@ export function applyRun(ctx: Ctx, period: string, expect: { count: number; tota
         it.total,
       );
       for (const line of it.lines) {
-        createCharge(ctx, { leaseId: it.leaseId, kind: line.kind, label: line.label, period, amount: line.amount, dueDate: it.dueDate, invoiceId });
+        createCharge(ctx, {
+          leaseId: it.leaseId,
+          kind: line.kind,
+          label: line.label,
+          period,
+          amount: line.amount,
+          dueDate: it.dueDate,
+          invoiceId,
+        });
       }
       settleLease(ctx, it.leaseId);
     }
-    audit(ctx, 'billing.run', 'period', period, { invoices: preview.items.length, total: preview.total, propertyId: propertyId ?? null });
+    audit(ctx, 'billing.run', 'period', period, {
+      invoices: preview.items.length,
+      total: preview.total,
+      propertyId: propertyId ?? null,
+    });
     return { period, invoices: preview.items.length, total: preview.total };
   });
 }
@@ -150,7 +176,12 @@ export function addOneOffCharge(ctx: Ctx, c: OneOffCharge): number {
   return tx(ctx.db, () => {
     assertLease(ctx, c.leaseId);
     const id = createCharge(ctx, { ...c });
-    audit(ctx, 'charge.add', 'charge', id, { leaseId: c.leaseId, kind: c.kind, amount: c.amount, period: c.period });
+    audit(ctx, 'charge.add', 'charge', id, {
+      leaseId: c.leaseId,
+      kind: c.kind,
+      amount: c.amount,
+      period: c.period,
+    });
     settleLease(ctx, c.leaseId);
     return id;
   });

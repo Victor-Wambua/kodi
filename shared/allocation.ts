@@ -39,7 +39,10 @@ export interface Settlement {
 }
 
 /** Apply every available payment to every open charge, oldest first. Inputs are not modified. */
-export function settle(charges: readonly OpenCharge[], payments: readonly AvailablePayment[]): Settlement {
+export function settle(
+  charges: readonly OpenCharge[],
+  payments: readonly AvailablePayment[],
+): Settlement {
   const cs = charges.filter((c) => c.outstanding > 0).sort(compareCharges);
   const ps = payments.filter((p) => p.available > 0).sort(comparePayments);
   const allocations: Allocation[] = [];
@@ -51,7 +54,11 @@ export function settle(charges: readonly OpenCharge[], payments: readonly Availa
     let need = c.outstanding;
     while (need > 0 && pi < ps.length) {
       const take = Math.min(need, pLeft);
-      allocations.push({ paymentId: (ps[pi] as AvailablePayment).id, chargeId: c.id, amount: take });
+      allocations.push({
+        paymentId: (ps[pi] as AvailablePayment).id,
+        chargeId: c.id,
+        amount: take,
+      });
       need -= take;
       pLeft -= take;
       if (pLeft === 0) {
@@ -73,6 +80,8 @@ export function allocateOldestFirst(
   charges: readonly OpenCharge[],
   amount: number,
 ): { allocations: Allocation[]; remainder: number } {
-  const { allocations, creditLeft } = settle(charges, [{ id: 0, receivedAt: 0, available: amount }]);
+  const { allocations, creditLeft } = settle(charges, [
+    { id: 0, receivedAt: 0, available: amount },
+  ]);
   return { allocations, remainder: creditLeft };
 }

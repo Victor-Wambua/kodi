@@ -5,7 +5,8 @@ export const MAX_CSV_ROWS = 5_000;
 export class CsvError extends Error {}
 
 export function parseCsv(text: string): string[][] {
-  if (text.length > MAX_CSV_BYTES) throw new CsvError('That file is too large. Keep it under 1 MB.');
+  if (text.length > MAX_CSV_BYTES)
+    throw new CsvError('That file is too large. Keep it under 1 MB.');
   const src = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
   const rows: string[][] = [];
   let row: string[] = [];
@@ -20,7 +21,8 @@ export function parseCsv(text: string): string[][] {
     endField();
     if (row.length > 1 || (row[0] ?? '').trim() !== '') rows.push(row);
     row = [];
-    if (rows.length > MAX_CSV_ROWS) throw new CsvError(`That file has more than ${MAX_CSV_ROWS} rows.`);
+    if (rows.length > MAX_CSV_ROWS)
+      throw new CsvError(`That file has more than ${MAX_CSV_ROWS} rows.`);
   };
   while (i < src.length) {
     const ch = src[i] as string;
@@ -40,7 +42,8 @@ export function parseCsv(text: string): string[][] {
     else field += ch;
     i += 1;
   }
-  if (quoted) throw new CsvError('A quoted value is never closed. Check the file for a stray quote mark.');
+  if (quoted)
+    throw new CsvError('A quoted value is never closed. Check the file for a stray quote mark.');
   if (field !== '' || row.length > 0) endRow();
   return rows;
 }

@@ -1,0 +1,217 @@
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/app.css';
+import './styles/print.css';
+import { startDemo } from './runtime/runtime.ts';
+import { buildShell } from './shell.ts';
+import { signInPage } from './pages/signin.ts';
+import { overviewPage } from './pages/overview.ts';
+import { collectPage } from './pages/collect.ts';
+import { leasePage } from './pages/lease.ts';
+import { moneyPage } from './pages/money.ts';
+import { billingPage } from './pages/billing.ts';
+import { reportsPage } from './pages/reports.ts';
+import { leasesPage } from './pages/leases.ts';
+import { setupPage } from './pages/setup.ts';
+import { recordsPage } from './pages/records.ts';
+import { morePage } from './pages/more.ts';
+import { receiptPage } from './pages/receipt.ts';
+import { payPage } from './pages/pay.ts';
+import { statementPage, statementsPage, tenantHome } from './pages/tenant.ts';
+import { onSessionEnd } from './lib/api.ts';
+import { h } from './lib/dom.ts';
+import { route, start, go, type RenderResult } from './lib/router.ts';
+import { clearLocal, current, restore } from './lib/session.ts';
+import { showUpdateBanner, watchForUpdate } from './lib/swUpdate.ts';
+import { S } from './strings.ts';
+import { notice } from './lib/components.ts';
+import { announce } from './lib/announce.ts';
+
+const boot = document.getElementById('boot');
+const mount = document.getElementById('app') as HTMLElement;
+
+async function main(): Promise<void> {
+  const demo = await startDemo();
+  let signedOutReason: 'locked' | 'signed_out' | null = null;
+  const shell = buildShell(demo, () => showSignIn(null));
+  mount.replaceChildren(shell.root);
+  boot?.remove();
+
+  function showSignIn(reason: 'locked' | 'signed_out' | null): void {
+    clearLocal();
+    const nav = shell.root.querySelector('.nav');
+    nav?.replaceChildren();
+    shell.root.querySelector('.who')?.replaceChildren();
+    shell.outlet.replaceChildren(signInPage(demo, () => void begin(), reason));
+    document.title = `${S.signin.title} · Kodi`;
+    (document.getElementById('page-title') as HTMLElement | null)?.focus();
+  }
+
+  onSessionEnd((reason) => {
+    signedOutReason = reason;
+    showSignIn(reason);
+    announce(reason === 'locked' ? S.signin.locked : S.signin.signedOut);
+  });
+
+  async function begin(): Promise<void> {
+    const me = await restore();
+    if (!me) return showSignIn(signedOutReason);
+    signedOutReason = null;
+    shell.mountAuthed();
+    registerRoutes();
+    location.hash = location.hash && location.hash !== '#/signin' ? location.hash : '#/';
+    start(shell.outlet, {
+      notFound: () => ({
+        title: 'Not found',
+        node: h(
+          'div',
+          { class: 'stack' },
+          h('h1', { id: 'page-title', tabindex: '-1' }, S.errors.notFound),
+          h('a', { href: '#/' }, 'Go to the start'),
+        ),
+      }),
+      after: (path) => {
+        shell.setActive(path);
+        const heading = document.getElementById('page-title');
+        (heading ?? shell.outlet).focus();
+        window.scrollTo(0, 0);
+      },
+    });
+  }
+
+  const wrap =
+    (fn: (q: URLSearchParams, p: Record<string, string>) => Promise<RenderResult>) =>
+    async (c: {
+      query: URLSearchParams;
+      params: Record<string, string>;
+    }): Promise<RenderResult> => {
+      try {
+        return await fn(c.query, c.params);
+      } catch (e) {
+        return {
+          title: 'Problem',
+          node: h(
+            'div',
+            { class: 'stack' },
+            h('h1', { id: 'page-title', tabindex: '-1' }, S.errors.loadFailed),
+            notice('bad', null, e instanceof Error ? e.message : S.errors.loadFailedHint),
+            h(
+              'button',
+              { class: 'btn', type: 'button', onclick: () => location.reload() },
+              S.common.retry,
+            ),
+          ),
+        };
+      }
+    };
+
+  let registered = false;
+  const isTenant = () => current()?.user.role === 'tenant';
+  const denied = (): RenderResult => ({
+    title: 'Not allowed',
+    node: h(
+      'div',
+      { class: 'stack' },
+      h('h1', { id: 'page-title', tabindex: '-1' }, S.errors.forbidden),
+      h('a', { href: '#/' }, 'Go to the start'),
+    ),
+  });
+  function registerRoutes(): void {
+    if (registered) return;
+    registered = true;
+    const staff = (
+      fn: (q: URLSearchParams, p: Record<string, string>) => Promise<RenderResult> | RenderResult,
+    ) => wrap(async (q, p) => (isTenant() ? denied() : await fn(q, p)));
+    const tenantOnly = (
+      fn: (q: URLSearchParams, p: Record<string, string>) => Promise<RenderResult>,
+    ) => wrap(async (q, p) => (isTenant() ? await fn(q, p) : denied()));
+    const manager = (
+      fn: (q: URLSearchParams, p: Record<string, string>) => Promise<RenderResult> | RenderResult,
+    ) =>
+      wrap(async (q, p) =>
+        current()?.user.role === 'owner' || current()?.user.role === 'agent'
+          ? await fn(q, p)
+          : denied(),
+      );
+    route(
+      '/',
+      wrap((q) => (isTenant() ? tenantHome() : overviewPage(q))),
+    );
+    route(
+      '/collect',
+      staff((q) => collectPage(q)),
+    );
+    route(
+      '/lease/:id',
+      wrap((_q, p) => leasePage(Number(p.id))),
+    );
+    route(
+      '/money',
+      staff((q) => moneyPage(q, demo)),
+    );
+    route(
+      '/billing',
+      manager((q) => billingPage(q)),
+    );
+    route(
+      '/reports',
+      manager((q) => reportsPage(q)),
+    );
+    route(
+      '/leases',
+      manager(() => leasesPage()),
+    );
+    route(
+      '/setup',
+      manager((q) => setupPage(q)),
+    );
+    route(
+      '/audit',
+      manager((q) => recordsPage(q)),
+    );
+    route(
+      '/more',
+      staff(() => morePage()),
+    );
+    route(
+      '/receipt/:id',
+      wrap((_q, p) => receiptPage(Number(p.id))),
+    );
+    route(
+      '/pay/:id',
+      tenantOnly((_q, p) => payPage(Number(p.id))),
+    );
+    route(
+      '/statements',
+      tenantOnly(() => statementsPage()),
+    );
+    route(
+      '/statement/:id',
+      wrap((_q, p) => statementPage(Number(p.id))),
+    );
+  }
+
+  if (await restore()) await begin();
+  else showSignIn(null);
+  void go;
+  void current;
+
+  if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register(`${import.meta.env.BASE_URL}sw.js`)
+        .then((registration) =>
+          watchForUpdate(navigator.serviceWorker, registration, () => showUpdateBanner(document)),
+        )
+        .catch(() => undefined);
+    });
+  }
+}
+
+main().catch((err: unknown) => {
+  console.error(err);
+  if (boot) {
+    boot.setAttribute('role', 'alert');
+    boot.textContent = `The demo could not start in this browser (${err instanceof Error ? err.message : 'unknown error'}). It needs a recent browser with WebAssembly. Try a private window if storage is blocked.`;
+  }
+});

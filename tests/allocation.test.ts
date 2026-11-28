@@ -18,12 +18,19 @@ const chargeArb = fc
     { maxLength: 12 },
   )
   .map((rows): OpenCharge[] =>
-    rows.map((r, i) => ({ id: i + 1, dueDate: addDays('2026-01-01', r.offset), outstanding: r.outstanding })),
+    rows.map((r, i) => ({
+      id: i + 1,
+      dueDate: addDays('2026-01-01', r.offset),
+      outstanding: r.outstanding,
+    })),
   );
 
 const paymentArb = fc
   .array(
-    fc.record({ at: fc.integer({ min: 0, max: 1e9 }), available: fc.integer({ min: 1, max: 300_000 }) }),
+    fc.record({
+      at: fc.integer({ min: 0, max: 1e9 }),
+      available: fc.integer({ min: 1, max: 300_000 }),
+    }),
     { maxLength: 8 },
   )
   .map((rows): AvailablePayment[] =>
@@ -98,7 +105,9 @@ describe('allocation invariants (property tests)', () => {
         const a = settle(charges, payments);
         const b = settle([...charges].reverse(), [...payments].reverse());
         const key = (x: typeof a) =>
-          JSON.stringify([...x.allocations].sort((p, q) => p.chargeId - q.chargeId || p.paymentId - q.paymentId));
+          JSON.stringify(
+            [...x.allocations].sort((p, q) => p.chargeId - q.chargeId || p.paymentId - q.paymentId),
+          );
         assert.equal(key(a), key(b));
       }),
     );
@@ -151,7 +160,10 @@ describe('allocation examples', () => {
       ],
       100,
     );
-    assert.deepEqual(r.allocations.map((a) => a.chargeId), [1]);
+    assert.deepEqual(
+      r.allocations.map((a) => a.chargeId),
+      [1],
+    );
   });
 
   it('draws from the oldest payment first', () => {
@@ -173,7 +185,10 @@ describe('allocation examples', () => {
   });
 
   it('ignores zero balances and no payments', () => {
-    assert.deepEqual(settle([{ id: 1, dueDate: '2026-01-01', outstanding: 0 }], []).allocations, []);
+    assert.deepEqual(
+      settle([{ id: 1, dueDate: '2026-01-01', outstanding: 0 }], []).allocations,
+      [],
+    );
     assert.equal(settle([{ id: 1, dueDate: '2026-01-01', outstanding: 90 }], []).owedLeft, 90);
   });
 });

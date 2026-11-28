@@ -6,11 +6,16 @@ import type { Ctx } from './context.ts';
 /** A caretaker may only touch properties assigned to them; everyone else with a staff role sees all. */
 export function assertProperty(ctx: Ctx, propertyId: number): void {
   const ids = ctx.actor.propertyIds;
-  if (ids !== null && !ids.includes(propertyId)) throw forbidden('That property is not assigned to you.');
+  if (ids !== null && !ids.includes(propertyId))
+    throw forbidden('That property is not assigned to you.');
 }
 
 export function propertyOfUnit(db: Db, unitId: number): number {
-  const row = get<{ property_id: number }>(db, 'SELECT property_id FROM units WHERE id = ?', unitId);
+  const row = get<{ property_id: number }>(
+    db,
+    'SELECT property_id FROM units WHERE id = ?',
+    unitId,
+  );
   if (!row) throw notFound('That unit does not exist.');
   return row.property_id;
 }
@@ -30,7 +35,10 @@ export function assertLease(ctx: Ctx, leaseId: number): { propertyId: number; te
 }
 
 /** SQL fragment and parameters limiting a query on `units u` to the actor's properties. */
-export function propertyFilter(ctx: Ctx, column = 'u.property_id'): { sql: string; params: number[] } {
+export function propertyFilter(
+  ctx: Ctx,
+  column = 'u.property_id',
+): { sql: string; params: number[] } {
   if (ctx.actor.role === 'tenant') return { sql: '1=0', params: [] };
   const ids = ctx.actor.propertyIds;
   if (ids === null) return { sql: '1=1', params: [] };

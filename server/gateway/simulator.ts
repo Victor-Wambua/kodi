@@ -70,7 +70,10 @@ export function createSimulator(opts: SimulatorOptions): Gateway & { state(): Si
   const keys = new Map<string, string>(Object.entries(opts.state?.keys ?? {}));
   let counter = payments.size;
 
-  const state = (): SimulatorState => ({ payments: [...payments.values()], keys: Object.fromEntries(keys) });
+  const state = (): SimulatorState => ({
+    payments: [...payments.values()],
+    keys: Object.fromEntries(keys),
+  });
   const changed = () => opts.onChange?.(state());
 
   const view = (p: Stored): GatewayPayment => {
@@ -91,20 +94,25 @@ export function createSimulator(opts: SimulatorOptions): Gateway & { state(): Si
         }
         break;
       case 'insufficient_funds':
-        if (t >= RESULT_AFTER_MS) [status, code, desc] = ['failed', 1, 'The balance is insufficient.'];
+        if (t >= RESULT_AFTER_MS)
+          [status, code, desc] = ['failed', 1, 'The balance is insufficient.'];
         break;
       case 'wrong_pin':
-        if (t >= RESULT_AFTER_MS) [status, code, desc] = ['failed', 2001, 'The PIN was not accepted.'];
+        if (t >= RESULT_AFTER_MS)
+          [status, code, desc] = ['failed', 2001, 'The PIN was not accepted.'];
         break;
       case 'cancelled_by_user':
-        if (t >= RESULT_AFTER_MS) [status, code, desc] = ['cancelled', 1032, 'Request cancelled by user.'];
+        if (t >= RESULT_AFTER_MS)
+          [status, code, desc] = ['cancelled', 1032, 'Request cancelled by user.'];
         break;
       case 'timeout_no_callback':
-        if (t >= DEADLINE_MS) [status, code, desc] = ['timed_out', 1037, 'No response from the user.'];
+        if (t >= DEADLINE_MS)
+          [status, code, desc] = ['timed_out', 1037, 'No response from the user.'];
         break;
       case 'late_success':
         if (t >= LATE_AFTER_MS) [status, flags] = ['needs_review', ['late_success']];
-        else if (t >= DEADLINE_MS) [status, code, desc] = ['timed_out', 1037, 'No response from the user.'];
+        else if (t >= DEADLINE_MS)
+          [status, code, desc] = ['timed_out', 1037, 'No response from the user.'];
         break;
       case 'callback_then_query_disagree':
         if (t >= RESULT_AFTER_MS) [status, flags] = ['needs_review', ['callback_query_mismatch']];
@@ -134,35 +142,79 @@ export function createSimulator(opts: SimulatorOptions): Gateway & { state(): Si
       return {
         mode: 'simulator',
         currency: 'KES',
-        limits: { amount_min: 1, amount_max: 150_000, publishable_key_max_amount: opts.cap ?? 150_000 },
+        limits: {
+          amount_min: 1,
+          amount_max: 150_000,
+          publishable_key_max_amount: opts.cap ?? 150_000,
+        },
         scenarios: [...SCENARIOS],
         moves_real_money: false,
       };
     },
     async createPayment(input: CreatePaymentInput, idempotencyKey: string) {
-      if (!/^[\x21-\x7e]{8,128}$/.test(idempotencyKey)) throw new GatewayError(400, 'validation_error', 'The idempotency key is not valid.');
+      if (!/^[\x21-\x7e]{8,128}$/.test(idempotencyKey))
+        throw new GatewayError(400, 'validation_error', 'The idempotency key is not valid.');
       const phone = normalisePhone(input.phone);
-      if (!phone) throw new GatewayError(422, 'validation_error', 'The phone number is not a Kenyan mobile number.', 'phone');
-      if (!Number.isInteger(input.amount) || input.amount < 1) throw new GatewayError(422, 'validation_error', 'The amount must be whole shillings.', 'amount');
-      if (opts.cap !== undefined && input.amount > opts.cap) throw new GatewayError(422, 'amount_exceeds_key_cap', `The most one payment can be is KES ${opts.cap}.`, 'amount');
-      if (!/^[A-Za-z0-9._:-]{1,64}$/.test(input.reference)) throw new GatewayError(422, 'validation_error', 'The reference is not valid.', 'reference');
+      if (!phone)
+        throw new GatewayError(
+          422,
+          'validation_error',
+          'The phone number is not a Kenyan mobile number.',
+          'phone',
+        );
+      if (!Number.isInteger(input.amount) || input.amount < 1)
+        throw new GatewayError(
+          422,
+          'validation_error',
+          'The amount must be whole shillings.',
+          'amount',
+        );
+      if (opts.cap !== undefined && input.amount > opts.cap)
+        throw new GatewayError(
+          422,
+          'amount_exceeds_key_cap',
+          `The most one payment can be is KES ${opts.cap}.`,
+          'amount',
+        );
+      if (!/^[A-Za-z0-9._:-]{1,64}$/.test(input.reference))
+        throw new GatewayError(422, 'validation_error', 'The reference is not valid.', 'reference');
       const scenario = (input.scenario ?? 'success') as Scenario;
-      if (!SCENARIOS.includes(scenario)) throw new GatewayError(422, 'validation_error', 'Unknown scenario.', 'scenario');
-      const bodyHash = hash(JSON.stringify([input.amount, phone, input.reference, input.description ?? '', scenario]));
+      if (!SCENARIOS.includes(scenario))
+        throw new GatewayError(422, 'validation_error', 'Unknown scenario.', 'scenario');
+      const bodyHash = hash(
+        JSON.stringify([input.amount, phone, input.reference, input.description ?? '', scenario]),
+      );
       const seen = keys.get(idempotencyKey);
       if (seen) {
         const prior = [...payments.values()].find((p) => p.id === seen.split(':')[0]);
-        if (prior && seen.split(':')[1] === bodyHash) return { payment: view(prior), replayed: true };
-        throw new GatewayError(409, 'idempotency_conflict', 'That idempotency key was used with a different request.');
+        if (prior && seen.split(':')[1] === bodyHash)
+          return { payment: view(prior), replayed: true };
+        throw new GatewayError(
+          409,
+          'idempotency_conflict',
+          'That idempotency key was used with a different request.',
+        );
       }
       for (const p of payments.values()) {
         if (p.reference === input.reference && view(p).status === 'pending') {
-          throw new GatewayError(409, 'reference_pending', 'A payment for this reference is still in flight.');
+          throw new GatewayError(
+            409,
+            'reference_pending',
+            'A payment for this reference is still in flight.',
+          );
         }
       }
       counter += 1;
       const id = `pay_sim${String(counter).padStart(4, '0')}${hash(`${idempotencyKey}${counter}`)}`;
-      const stored: Stored = { id, reference: input.reference, amount: input.amount, phoneMasked: maskPhone(phone), scenario, createdAt: opts.now(), bodyHash };
+      const stored: Stored = {
+        id,
+        reference: input.reference,
+        amount: input.amount,
+        phoneMasked: maskPhone(phone),
+        scenario,
+        createdAt: opts.now(),
+        bodyHash,
+      };
       payments.set(id, stored);
       keys.set(idempotencyKey, `${id}:${bodyHash}`);
       changed();

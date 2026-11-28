@@ -1,5 +1,12 @@
 /** Types for the M-Pesa gateway (https://github.com/Victor-Wambua/mpesa-gateway, docs/API.md). Its objects keep its snake_case. */
-export const GATEWAY_STATUSES = ['pending', 'succeeded', 'failed', 'cancelled', 'timed_out', 'needs_review'] as const;
+export const GATEWAY_STATUSES = [
+  'pending',
+  'succeeded',
+  'failed',
+  'cancelled',
+  'timed_out',
+  'needs_review',
+] as const;
 export type GatewayStatus = (typeof GATEWAY_STATUSES)[number];
 
 export interface GatewayPayment {
@@ -54,7 +61,8 @@ export const FLAG_COPY: Record<string, string> = {
   amount_mismatch: 'The amount or reference on the success did not match this request.',
 };
 
-export const describeFlags = (flags: string[]): string[] => flags.map((f) => FLAG_COPY[f]).filter((s): s is string => !!s);
+export const describeFlags = (flags: string[]): string[] =>
+  flags.map((f) => FLAG_COPY[f]).filter((s): s is string => !!s);
 
 /** Plain next steps for a payment that needs a person. Never "paid": the money is not confirmed. */
 export function reviewAdvice(flags: string[]): { why: string; steps: string[] } {
@@ -62,17 +70,30 @@ export function reviewAdvice(flags: string[]): { why: string; steps: string[] } 
   if (flags.includes('late_success'))
     return {
       why: 'M-Pesa reported success after the gateway had stopped waiting, so nothing was recorded.',
-      steps: [check, 'If the money is there, apply it to the right lease from the exceptions queue.', 'If it is not, dismiss the item and say why.'],
+      steps: [
+        check,
+        'If the money is there, apply it to the right lease from the exceptions queue.',
+        'If it is not, dismiss the item and say why.',
+      ],
     };
   if (flags.includes('callback_query_mismatch') || flags.includes('unverified_success'))
     return {
       why: 'The first message said the payment succeeded, but the follow-up check with M-Pesa did not agree.',
-      steps: [check, 'Apply it only if you can see the money. Do not treat the first message alone as proof.'],
+      steps: [
+        check,
+        'Apply it only if you can see the money. Do not treat the first message alone as proof.',
+      ],
     };
   if (flags.includes('amount_mismatch') || flags.includes('callback_field_mismatch'))
     return {
       why: 'The success did not match the amount or reference that was requested.',
-      steps: [check, 'Apply it only if the amount is right for this tenant; otherwise dismiss it with a note.'],
+      steps: [
+        check,
+        'Apply it only if the amount is right for this tenant; otherwise dismiss it with a note.',
+      ],
     };
-  return { why: 'The gateway flagged this payment for a person to look at.', steps: [check, 'Apply it if the money is there; otherwise dismiss it with a note.'] };
+  return {
+    why: 'The gateway flagged this payment for a person to look at.',
+    steps: [check, 'Apply it if the money is there; otherwise dismiss it with a note.'],
+  };
 }

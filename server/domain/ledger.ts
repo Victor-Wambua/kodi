@@ -118,7 +118,12 @@ export interface LeaseBalance {
 }
 
 export function leaseBalance(db: Db, leaseId: number): LeaseBalance {
-  const charged = scalar<number>(db, `SELECT COALESCE(SUM(amount_kes),0) FROM charges WHERE lease_id = ?`, [leaseId], 0);
+  const charged = scalar<number>(
+    db,
+    `SELECT COALESCE(SUM(amount_kes),0) FROM charges WHERE lease_id = ?`,
+    [leaseId],
+    0,
+  );
   const allocated = scalar<number>(
     db,
     `SELECT COALESCE(SUM(a.amount_kes),0) FROM allocations a JOIN charges c ON c.id = a.charge_id WHERE c.lease_id = ?`,
@@ -131,8 +136,20 @@ export function leaseBalance(db: Db, leaseId: number): LeaseBalance {
     [leaseId],
     0,
   );
-  const paid = scalar<number>(db, `SELECT COALESCE(SUM(amount_kes),0) FROM payments WHERE lease_id = ?`, [leaseId], 0);
-  return { charged, allocated, waived, paid, outstanding: charged - allocated - waived, credit: paid - allocated };
+  const paid = scalar<number>(
+    db,
+    `SELECT COALESCE(SUM(amount_kes),0) FROM payments WHERE lease_id = ?`,
+    [leaseId],
+    0,
+  );
+  return {
+    charged,
+    allocated,
+    waived,
+    paid,
+    outstanding: charged - allocated - waived,
+    credit: paid - allocated,
+  };
 }
 
 export interface NewCharge {
@@ -147,7 +164,8 @@ export interface NewCharge {
 
 /** Add one charge and its journal entry (money owed: debit receivable, credit the income account). */
 export function createCharge(ctx: Ctx, c: NewCharge): number {
-  if (!isPositiveKes(c.amount)) throw unprocessable('A charge must be a positive whole number of shillings.', 'amount');
+  if (!isPositiveKes(c.amount))
+    throw unprocessable('A charge must be a positive whole number of shillings.', 'amount');
   const propertyId = propertyOfLease(ctx.db, c.leaseId);
   const id = insert(
     ctx.db,
@@ -170,7 +188,13 @@ export function createCharge(ctx: Ctx, c: NewCharge): number {
     memo: `${c.label} ${c.period}`,
     lines: [
       { account: ACCOUNTS.receivable, side: 'D', amount: c.amount, leaseId: c.leaseId, propertyId },
-      { account: INCOME_FOR_KIND[c.kind], side: 'C', amount: c.amount, leaseId: c.leaseId, propertyId },
+      {
+        account: INCOME_FOR_KIND[c.kind],
+        side: 'C',
+        amount: c.amount,
+        leaseId: c.leaseId,
+        propertyId,
+      },
     ],
   });
   return id;
@@ -246,9 +270,12 @@ export const paymentById = (db: Db, id: number): PaymentRow | undefined =>
  * applied to what the lease owes, oldest charge first.
  */
 export function recordPayment(ctx: Ctx, p: NewPayment): RecordedPayment {
-  if (!isPositiveKes(p.amount)) throw unprocessable('A payment must be a positive whole number of shillings.', 'amount');
+  if (!isPositiveKes(p.amount))
+    throw unprocessable('A payment must be a positive whole number of shillings.', 'amount');
   return tx(ctx.db, () => {
-    const existing = paymentBySource(ctx.db, p.sourceRef) ?? (p.mpesaReceipt ? paymentByMpesaReceipt(ctx.db, p.mpesaReceipt) : undefined);
+    const existing =
+      paymentBySource(ctx.db, p.sourceRef) ??
+      (p.mpesaReceipt ? paymentByMpesaReceipt(ctx.db, p.mpesaReceipt) : undefined);
     if (existing) return { payment: existing, alreadyRecorded: true, allocations: [] };
     const lease = get<{ id: number }>(ctx.db, `SELECT id FROM leases WHERE id = ?`, p.leaseId);
     if (!lease) throw notFound('That lease does not exist.');
@@ -313,7 +340,10 @@ export function waiveCharge(ctx: Ctx, chargeId: number, amount: number, reason: 
     );
     if (!charge) throw notFound('That charge does not exist.');
     if (amount > charge.outstanding) {
-      throw conflict(`Only KES ${charge.outstanding.toLocaleString('en-KE')} is still owed on this charge.`, 'exceeds_outstanding');
+      throw conflict(
+        `Only KES ${charge.outstanding.toLocaleString('en-KE')} is still owed on this charge.`,
+        'exceeds_outstanding',
+      );
     }
     const id = insert(
       ctx.db,

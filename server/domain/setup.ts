@@ -37,7 +37,8 @@ export function createProperty(ctx: Ctx, p: PropertyInput): number {
 
 export function updateProperty(ctx: Ctx, id: number, p: PropertyInput): void {
   tx(ctx.db, () => {
-    if (!get(ctx.db, 'SELECT id FROM properties WHERE id = ?', id)) throw notFound('That property does not exist.');
+    if (!get(ctx.db, 'SELECT id FROM properties WHERE id = ?', id))
+      throw notFound('That property does not exist.');
     run(
       ctx.db,
       `UPDATE properties SET name=?, address=?, commission_bp=?, late_fee_mode=?, late_fee_flat_kes=?, late_fee_percent_bp=?, late_fee_cap_kes=? WHERE id=?`,
@@ -65,13 +66,31 @@ export interface UnitInput {
 export function createUnit(ctx: Ctx, u: UnitInput): number {
   return tx(ctx.db, () => {
     assertProperty(ctx, u.propertyId);
-    if (!get(ctx.db, 'SELECT id FROM properties WHERE id = ?', u.propertyId)) throw notFound('That property does not exist.');
+    if (!get(ctx.db, 'SELECT id FROM properties WHERE id = ?', u.propertyId))
+      throw notFound('That property does not exist.');
     if (get(ctx.db, 'SELECT id FROM units WHERE code = ?', u.code)) {
-      throw conflict(`The unit code ${u.code} is already used. Codes must be different across all your properties, because tenants pay to the code.`, 'duplicate_code');
+      throw conflict(
+        `The unit code ${u.code} is already used. Codes must be different across all your properties, because tenants pay to the code.`,
+        'duplicate_code',
+      );
     }
-    const id = insert(ctx.db, `INSERT INTO units (property_id, code, rent_kes, deposit_kes) VALUES (?,?,?,?)`, u.propertyId, u.code, u.rentKes, u.depositKes);
+    const id = insert(
+      ctx.db,
+      `INSERT INTO units (property_id, code, rent_kes, deposit_kes) VALUES (?,?,?,?)`,
+      u.propertyId,
+      u.code,
+      u.rentKes,
+      u.depositKes,
+    );
     for (const c of u.charges) {
-      insert(ctx.db, `INSERT INTO unit_charges (unit_id, kind, label, amount_kes) VALUES (?,?,?,?)`, id, c.kind, c.label, c.amountKes);
+      insert(
+        ctx.db,
+        `INSERT INTO unit_charges (unit_id, kind, label, amount_kes) VALUES (?,?,?,?)`,
+        id,
+        c.kind,
+        c.label,
+        c.amountKes,
+      );
     }
     audit(ctx, 'unit.create', 'unit', id, { code: u.code, rent: u.rentKes });
     return id;
@@ -86,7 +105,14 @@ export interface TenantInput {
 
 export function createTenant(ctx: Ctx, t: TenantInput): number {
   return tx(ctx.db, () => {
-    const id = insert(ctx.db, `INSERT INTO tenants (name, phone_hash, phone_masked, created_at) VALUES (?,?,?,?)`, t.name, t.phoneHash, t.phoneMasked, ctx.now());
+    const id = insert(
+      ctx.db,
+      `INSERT INTO tenants (name, phone_hash, phone_masked, created_at) VALUES (?,?,?,?)`,
+      t.name,
+      t.phoneHash,
+      t.phoneMasked,
+      ctx.now(),
+    );
     audit(ctx, 'tenant.create', 'tenant', id, { name: t.name });
     return id;
   });
@@ -112,8 +138,10 @@ export function createLease(ctx: Ctx, l: LeaseInput): number {
     );
     if (!unit) throw notFound('That unit does not exist.');
     assertProperty(ctx, unit.property_id);
-    if (!get(ctx.db, 'SELECT id FROM tenants WHERE id = ?', l.tenantId)) throw notFound('That tenant does not exist.');
-    if (l.endDate !== null && l.endDate < l.startDate) throw unprocessable('The end date is before the start date.', 'endDate');
+    if (!get(ctx.db, 'SELECT id FROM tenants WHERE id = ?', l.tenantId))
+      throw notFound('That tenant does not exist.');
+    if (l.endDate !== null && l.endDate < l.startDate)
+      throw unprocessable('The end date is before the start date.', 'endDate');
     let id: number;
     try {
       id = insert(
@@ -132,12 +160,19 @@ export function createLease(ctx: Ctx, l: LeaseInput): number {
       );
     } catch (err) {
       if (err instanceof Error && /overlaps/.test(err.message)) {
-        throw conflict('This unit already has a lease that overlaps those dates. End the earlier lease first.', 'lease_overlap');
+        throw conflict(
+          'This unit already has a lease that overlaps those dates. End the earlier lease first.',
+          'lease_overlap',
+        );
       }
       throw err;
     }
     run(ctx.db, `UPDATE tenants SET status = 'active' WHERE id = ?`, l.tenantId);
-    audit(ctx, 'lease.create', 'lease', id, { unitId: l.unitId, tenantId: l.tenantId, start: l.startDate });
+    audit(ctx, 'lease.create', 'lease', id, {
+      unitId: l.unitId,
+      tenantId: l.tenantId,
+      start: l.startDate,
+    });
     return id;
   });
 }
@@ -145,16 +180,22 @@ export function createLease(ctx: Ctx, l: LeaseInput): number {
 /** End a lease on a date. The tenant becomes "former" when no other lease of theirs is still running. */
 export function endLease(ctx: Ctx, leaseId: number, endedOn: string): void {
   tx(ctx.db, () => {
-    const lease = get<{ start_date: string; tenant_id: number; ended_on: string | null; unit_id: number }>(
-      ctx.db,
-      'SELECT start_date, tenant_id, ended_on, unit_id FROM leases WHERE id = ?',
-      leaseId,
-    );
+    const lease = get<{
+      start_date: string;
+      tenant_id: number;
+      ended_on: string | null;
+      unit_id: number;
+    }>(ctx.db, 'SELECT start_date, tenant_id, ended_on, unit_id FROM leases WHERE id = ?', leaseId);
     if (!lease) throw notFound('That lease does not exist.');
     if (lease.ended_on !== null) throw conflict('That lease has already ended.', 'already_ended');
-    if (endedOn < lease.start_date) throw unprocessable('The end date is before the lease started.', 'endedOn');
+    if (endedOn < lease.start_date)
+      throw unprocessable('The end date is before the lease started.', 'endedOn');
     // The unit's property decides the caretaker scope; look it up through the unit.
-    const prop = get<{ property_id: number }>(ctx.db, 'SELECT property_id FROM units WHERE id = ?', lease.unit_id);
+    const prop = get<{ property_id: number }>(
+      ctx.db,
+      'SELECT property_id FROM units WHERE id = ?',
+      lease.unit_id,
+    );
     if (prop) assertProperty(ctx, prop.property_id);
     run(ctx.db, 'UPDATE leases SET ended_on = ? WHERE id = ?', endedOn, leaseId);
     const stillRunning = get(
@@ -164,15 +205,23 @@ export function endLease(ctx: Ctx, leaseId: number, endedOn: string): void {
       leaseId,
       endedOn,
     );
-    if (!stillRunning) run(ctx.db, `UPDATE tenants SET status = 'former' WHERE id = ?`, lease.tenant_id);
+    if (!stillRunning)
+      run(ctx.db, `UPDATE tenants SET status = 'former' WHERE id = ?`, lease.tenant_id);
     audit(ctx, 'lease.end', 'lease', leaseId, { endedOn });
   });
 }
 
 export function setPaymentPlan(ctx: Ctx, leaseId: number, active: boolean, note: string): void {
   tx(ctx.db, () => {
-    if (!get(ctx.db, 'SELECT id FROM leases WHERE id = ?', leaseId)) throw notFound('That lease does not exist.');
-    run(ctx.db, 'UPDATE leases SET plan_active = ?, plan_note = ? WHERE id = ?', active ? 1 : 0, active ? note : '', leaseId);
+    if (!get(ctx.db, 'SELECT id FROM leases WHERE id = ?', leaseId))
+      throw notFound('That lease does not exist.');
+    run(
+      ctx.db,
+      'UPDATE leases SET plan_active = ?, plan_note = ? WHERE id = ?',
+      active ? 1 : 0,
+      active ? note : '',
+      leaseId,
+    );
     audit(ctx, active ? 'lease.plan_start' : 'lease.plan_end', 'lease', leaseId, { note });
   });
 }

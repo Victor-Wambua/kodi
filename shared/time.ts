@@ -52,7 +52,8 @@ export function nairobiDate(ms: number): string {
 }
 
 /** The instant of 00:00 Nairobi on a date. */
-export const startOfNairobiDay = (date: string): number => dayNumber(date) * DAY_MS - NAIROBI_OFFSET_MS;
+export const startOfNairobiDay = (date: string): number =>
+  dayNumber(date) * DAY_MS - NAIROBI_OFFSET_MS;
 
 export const periodOf = (date: string): string => date.slice(0, 7);
 export const currentPeriod = (ms: number): string => periodOf(nairobiDate(ms));
@@ -106,4 +107,5 @@ export function formatDate(date: string): string {
 export const formatDateTime = (ms: number): string => `${dateTimeFmt.format(new Date(ms))} EAT`;
 
 /** "November 2026" from a period. */
-export const formatPeriod = (period: string): string => monthFmt.format(new Date(`${period}-01T00:00:00Z`));
+export const formatPeriod = (period: string): string =>
+  monthFmt.format(new Date(`${period}-01T00:00:00Z`));

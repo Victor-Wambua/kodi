@@ -93,12 +93,16 @@ describe('time', () => {
 
   it('round-trips dates and counts days', () => {
     fc.assert(
-      fc.property(fc.integer({ min: 0, max: 20000 }), fc.integer({ min: -400, max: 400 }), (n, k) => {
-        const d = addDays('2000-01-01', n);
-        assert.equal(daysBetween(d, addDays(d, k)), k);
-        assert.equal(nairobiDate(startOfNairobiDay(d)), d);
-        assert.equal(nairobiDate(startOfNairobiDay(d) + 24 * 3600 * 1000 - 1), d);
-      }),
+      fc.property(
+        fc.integer({ min: 0, max: 20000 }),
+        fc.integer({ min: -400, max: 400 }),
+        (n, k) => {
+          const d = addDays('2000-01-01', n);
+          assert.equal(daysBetween(d, addDays(d, k)), k);
+          assert.equal(nairobiDate(startOfNairobiDay(d)), d);
+          assert.equal(nairobiDate(startOfNairobiDay(d) + 24 * 3600 * 1000 - 1), d);
+        },
+      ),
     );
   });
 
@@ -149,11 +153,15 @@ describe('pro-rata', () => {
 
   it('is monotonic, bounded by the rent, and a start and end that cover a month add up', () => {
     fc.assert(
-      fc.property(fc.integer({ min: 0, max: 200_000 }), fc.integer({ min: 0, max: 30 }), (rent, days) => {
-        const p = prorate(rent, days, 30);
-        assert.ok(p >= 0 && p <= rent);
-        if (days < 30) assert.ok(prorate(rent, days + 1, 30) >= p);
-      }),
+      fc.property(
+        fc.integer({ min: 0, max: 200_000 }),
+        fc.integer({ min: 0, max: 30 }),
+        (rent, days) => {
+          const p = prorate(rent, days, 30);
+          assert.ok(p >= 0 && p <= rent);
+          if (days < 30) assert.ok(prorate(rent, days + 1, 30) >= p);
+        },
+      ),
     );
   });
 
@@ -182,7 +190,12 @@ describe('ageing', () => {
   it('buckets always add up to the total owed (property)', () => {
     fc.assert(
       fc.property(
-        fc.array(fc.record({ off: fc.integer({ min: -60, max: 400 }), amt: fc.integer({ min: 0, max: 99_999 }) })),
+        fc.array(
+          fc.record({
+            off: fc.integer({ min: -60, max: 400 }),
+            amt: fc.integer({ min: 0, max: 99_999 }),
+          }),
+        ),
         (rows) => {
           const today = '2026-11-28';
           const a = age(
@@ -193,7 +206,10 @@ describe('ageing', () => {
             BUCKETS.reduce((s, k) => s + a[k], 0),
             a.total,
           );
-          assert.equal(a.total, rows.reduce((s, r) => s + r.amt, 0));
+          assert.equal(
+            a.total,
+            rows.reduce((s, r) => s + r.amt, 0),
+          );
           assert.equal(overdue(a), a.total - a.current);
         },
       ),
@@ -250,14 +266,28 @@ describe('late fees', () => {
 
 describe('phone', () => {
   it('normalises every accepted form to 254 plus nine digits', () => {
-    for (const form of ['0712000111', '+254712000111', '254712000111', '0712 000 111', '0712-000-111']) {
+    for (const form of [
+      '0712000111',
+      '+254712000111',
+      '254712000111',
+      '0712 000 111',
+      '0712-000-111',
+    ]) {
       assert.equal(normalisePhone(form), '254712000111', form);
     }
     assert.equal(normalisePhone('0112000111'), '254112000111');
   });
 
   it('rejects anything else', () => {
-    for (const bad of ['', '071200011', '07120001112', '0212000111', '+255712000111', 'abc', '712000111']) {
+    for (const bad of [
+      '',
+      '071200011',
+      '07120001112',
+      '0212000111',
+      '+255712000111',
+      'abc',
+      '712000111',
+    ]) {
       assert.equal(normalisePhone(bad), null, bad);
     }
   });

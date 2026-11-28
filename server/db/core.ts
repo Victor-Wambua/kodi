@@ -50,7 +50,12 @@ export function insert(db: Db, sql: string, ...params: SqlValue[]): number {
   return Number(db.prepare(sql).run(...params).lastInsertRowid);
 }
 /** First column of the first row, or a fallback. */
-export function scalar<T extends SqlValue>(db: Db, sql: string, params: SqlValue[], fallback: T): T {
+export function scalar<T extends SqlValue>(
+  db: Db,
+  sql: string,
+  params: SqlValue[],
+  fallback: T,
+): T {
   const row = db.prepare(sql).get(...params) as Record<string, SqlValue> | undefined;
   if (!row) return fallback;
   const v = Object.values(row)[0];

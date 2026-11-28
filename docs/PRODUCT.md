@@ -28,11 +28,11 @@ the caretaker is blamed for both.
 
 ## Users and context
 
-| Person                  | Device and connectivity                                                | Language                | What they need                                                                 |
-| ----------------------- | ---------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------ |
-| Landlord or agent       | Phone and a laptop; mobile data, sometimes patchy; may share a phone   | English, Kiswahili mix  | Who has paid, who owes, how old the debt is, what to remit to the owner        |
-| Caretaker               | Phone only, one hand, often outdoors, small screen (360 px), cheap data | Kiswahili first         | Record a cash payment in under a minute; see who owes on their property        |
-| Tenant                  | Phone; M-Pesa is the payment method; may not trust an unfamiliar page   | Kiswahili and English   | See what is due, pay by M-Pesa prompt, get a receipt and a statement           |
+| Person            | Device and connectivity                                                 | Language               | What they need                                                          |
+| ----------------- | ----------------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------- |
+| Landlord or agent | Phone and a laptop; mobile data, sometimes patchy; may share a phone    | English, Kiswahili mix | Who has paid, who owes, how old the debt is, what to remit to the owner |
+| Caretaker         | Phone only, one hand, often outdoors, small screen (360 px), cheap data | Kiswahili first        | Record a cash payment in under a minute; see who owes on their property |
+| Tenant            | Phone; M-Pesa is the payment method; may not trust an unfamiliar page   | Kiswahili and English  | See what is due, pay by M-Pesa prompt, get a receipt and a statement    |
 
 Situations of use: a caretaker collecting cash on the 5th at a gate; a landlord on a bus checking the
 dashboard; an agent at a desk importing the paybill statement on the 1st; a tenant paying from their couch
@@ -99,15 +99,15 @@ A lease on an agreed payment plan is excluded from late-fee runs.
 
 Every row is unvalidated.
 
-| Assumption                                                                 | Risk if wrong                                         | How to validate with real users                                                       |
-| -------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Landlords will confirm a late-fee preview instead of wanting it automatic  | They find the step tedious and skip fees              | Watch five landlords run the step; time it; ask whether they would turn it off        |
-| Oldest-charge-first is the allocation landlords expect                     | Disputes about which month a payment covered          | Ask ten landlords and ten tenants to allocate three example payments by hand          |
-| Exact unit-code matching covers most paybill lines                         | The exceptions queue is long and annoying             | Run one real month of statement lines (with consent, masked) and count exact matches  |
-| Tenants will use a self-service pay page                                   | Caretaker cash remains the main path                  | Offer the link to one building for one month and count payments by channel            |
-| Caretakers can record a payment one-handed in under a minute at 360 px     | They go back to the notebook                          | Time five caretakers recording three payments each                                    |
-| A kept-forever, append-only record is acceptable to tenants and landlords  | Requests to "fix" a wrong entry pile up              | Interview landlords about corrections; check the reverse-by-waiver flow is enough     |
-| Statement formats resemble the sample CSV                                  | Import fails on real exports                          | Compare against real paybill and till exports; the parser is mapped by column name    |
+| Assumption                                                                | Risk if wrong                                | How to validate with real users                                                      |
+| ------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Landlords will confirm a late-fee preview instead of wanting it automatic | They find the step tedious and skip fees     | Watch five landlords run the step; time it; ask whether they would turn it off       |
+| Oldest-charge-first is the allocation landlords expect                    | Disputes about which month a payment covered | Ask ten landlords and ten tenants to allocate three example payments by hand         |
+| Exact unit-code matching covers most paybill lines                        | The exceptions queue is long and annoying    | Run one real month of statement lines (with consent, masked) and count exact matches |
+| Tenants will use a self-service pay page                                  | Caretaker cash remains the main path         | Offer the link to one building for one month and count payments by channel           |
+| Caretakers can record a payment one-handed in under a minute at 360 px    | They go back to the notebook                 | Time five caretakers recording three payments each                                   |
+| A kept-forever, append-only record is acceptable to tenants and landlords | Requests to "fix" a wrong entry pile up      | Interview landlords about corrections; check the reverse-by-waiver flow is enough    |
+| Statement formats resemble the sample CSV                                 | Import fails on real exports                 | Compare against real paybill and till exports; the parser is mapped by column name   |
 
 ## Success measures (hypotheses, not results)
 

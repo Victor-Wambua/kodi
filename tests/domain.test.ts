@@ -3,11 +3,28 @@ import { describe, it } from 'node:test';
 import { all, get, run } from '../server/db/core.ts';
 import { applyRun, previewRun, addOneOffCharge } from '../server/domain/billing.ts';
 import { verifyBooks } from '../server/domain/books.ts';
-import { deductDeposit, depositSummary, receiveDeposit, refundDeposit } from '../server/domain/deposits.ts';
-import { applyImport, dismissException, listExceptions, previewImport, resolveException } from '../server/domain/imports.ts';
+import {
+  deductDeposit,
+  depositSummary,
+  receiveDeposit,
+  refundDeposit,
+} from '../server/domain/deposits.ts';
+import {
+  applyImport,
+  dismissException,
+  listExceptions,
+  previewImport,
+  resolveException,
+} from '../server/domain/imports.ts';
 import { applyLateFees, previewLateFees } from '../server/domain/lateFees.ts';
 import { leaseBalance, openCharges, recordPayment, waiveCharge } from '../server/domain/ledger.ts';
-import { createLease, createTenant, createUnit, endLease, setPaymentPlan } from '../server/domain/setup.ts';
+import {
+  createLease,
+  createTenant,
+  createUnit,
+  endLease,
+  setPaymentPlan,
+} from '../server/domain/setup.ts';
 import { hmacHex } from '../server/lib/crypto.ts';
 import { ctxFor, openTestDb, seedWorld, OWNER } from './helpers.ts';
 
@@ -24,10 +41,19 @@ async function world(date = '2026-11-28', opts: Parameters<typeof seedWorld>[1] 
 describe('monthly run', () => {
   it('invoices rent plus service charges, once, and a second run creates nothing', async () => {
     const { db, w, ctx } = await world();
-    run(db, `INSERT INTO unit_charges (unit_id, kind, label, amount_kes) VALUES (${w.unitId}, 'service', 'Garbage and security', 1200)`);
+    run(
+      db,
+      `INSERT INTO unit_charges (unit_id, kind, label, amount_kes) VALUES (${w.unitId}, 'service', 'Garbage and security', 1200)`,
+    );
     const p = previewRun(ctx, '2026-11');
     assert.equal(p.items.length, 1);
-    assert.deepEqual(p.items[0]?.lines.map((l) => [l.label, l.amount]), [['Rent', 15_000], ['Garbage and security', 1_200]]);
+    assert.deepEqual(
+      p.items[0]?.lines.map((l) => [l.label, l.amount]),
+      [
+        ['Rent', 15_000],
+        ['Garbage and security', 1_200],
+      ],
+    );
     assert.equal(p.total, 16_200);
     const r = applyRun(ctx, '2026-11', { count: 1, total: 16_200 });
     assert.equal(r.invoices, 1);
@@ -64,7 +90,13 @@ describe('monthly run', () => {
 
   it('applies existing credit to a new invoice straight away', async () => {
     const { db, w, ctx } = await world();
-    recordPayment(ctx, { leaseId: w.leaseId, amount: 20_000, method: 'cash', sourceRef: 'cash:1', receivedAt: ctx.now() });
+    recordPayment(ctx, {
+      leaseId: w.leaseId,
+      amount: 20_000,
+      method: 'cash',
+      sourceRef: 'cash:1',
+      receivedAt: ctx.now(),
+    });
     applyRun(ctx, '2026-11', { count: 1, total: 15_000 });
     const b = leaseBalance(db, w.leaseId);
     assert.equal(b.outstanding, 0);
@@ -73,13 +105,21 @@ describe('monthly run', () => {
 
   it('adds a one-off water charge that credit can settle', async () => {
     const { db, w, ctx } = await world();
-    addOneOffCharge(ctx, { leaseId: w.leaseId, kind: 'water', label: 'Water October', period: '2026-11', amount: 450, dueDate: '2026-11-10' });
+    addOneOffCharge(ctx, {
+      leaseId: w.leaseId,
+      kind: 'water',
+      label: 'Water October',
+      period: '2026-11',
+      amount: 450,
+      dueDate: '2026-11-10',
+    });
     assert.equal(leaseBalance(db, w.leaseId).outstanding, 450);
   });
 
   it('bills a month before the first invoice exists for leases that started earlier (catch-up)', async () => {
     const { db, w, ctx } = await world();
-    for (const period of ['2026-09', '2026-10', '2026-11']) applyRun(ctx, period, { count: 1, total: 15_000 });
+    for (const period of ['2026-09', '2026-10', '2026-11'])
+      applyRun(ctx, period, { count: 1, total: 15_000 });
     assert.equal(openCharges(db, w.leaseId).length, 3);
   });
 });
@@ -87,7 +127,10 @@ describe('monthly run', () => {
 describe('late fees', () => {
   async function overdue() {
     const x = await world('2026-11-28', { grace: 5 });
-    run(x.db, `UPDATE properties SET late_fee_mode = 'percent', late_fee_percent_bp = 500, late_fee_cap_kes = 1000 WHERE id = ${x.w.propertyId}`);
+    run(
+      x.db,
+      `UPDATE properties SET late_fee_mode = 'percent', late_fee_percent_bp = 500, late_fee_cap_kes = 1000 WHERE id = ${x.w.propertyId}`,
+    );
     applyRun(x.ctx, '2026-10', { count: 1, total: 15_000 });
     applyRun(x.ctx, '2026-11', { count: 1, total: 15_000 });
     return x;
@@ -96,7 +139,13 @@ describe('late fees', () => {
   it('previews capped fees on overdue charges past the grace days, and charges nothing until confirmed', async () => {
     const { db, w, ctx } = await overdue();
     const p = previewLateFees(ctx);
-    assert.deepEqual(p.items.map((i) => [i.period, i.fee]), [['2026-10', 750], ['2026-11', 750]]);
+    assert.deepEqual(
+      p.items.map((i) => [i.period, i.fee]),
+      [
+        ['2026-10', 750],
+        ['2026-11', 750],
+      ],
+    );
     assert.equal(leaseBalance(db, w.leaseId).charged, 30_000);
   });
 
@@ -119,8 +168,14 @@ describe('late fees', () => {
   it('refuses a stale or tampered confirmation', async () => {
     const { ctx } = await overdue();
     const p = previewLateFees(ctx);
-    assert.throws(() => applyLateFees(ctx, { chargeIds: [p.items[0]?.sourceChargeId ?? 0], expectTotal: 1 }), /not what you confirmed/);
-    assert.throws(() => applyLateFees(ctx, { chargeIds: [999_999], expectTotal: 1 }), /Things changed/);
+    assert.throws(
+      () => applyLateFees(ctx, { chargeIds: [p.items[0]?.sourceChargeId ?? 0], expectTotal: 1 }),
+      /not what you confirmed/,
+    );
+    assert.throws(
+      () => applyLateFees(ctx, { chargeIds: [999_999], expectTotal: 1 }),
+      /Things changed/,
+    );
     assert.throws(() => applyLateFees(ctx, { chargeIds: [], expectTotal: 0 }), /at least one/);
   });
 
@@ -143,7 +198,12 @@ describe('late fees', () => {
 describe('deposits', () => {
   async function ended() {
     const x = await world('2026-11-28', { end: '2026-10-31' });
-    receiveDeposit(x.ctx, { leaseId: x.w.leaseId, amount: 15_000, reference: 'DEP1', note: 'Cash at move in' });
+    receiveDeposit(x.ctx, {
+      leaseId: x.w.leaseId,
+      amount: 15_000,
+      reference: 'DEP1',
+      note: 'Cash at move in',
+    });
     return x;
   }
 
@@ -152,34 +212,81 @@ describe('deposits', () => {
     receiveDeposit(ctx, { leaseId: w.leaseId, amount: 15_000, reference: 'DEP1', note: '' });
     assert.equal(depositSummary(db, w.leaseId).heldKes, 15_000);
     assert.ok(verifyBooks(db).ok);
-    assert.equal(receiveDeposit(ctx, { leaseId: w.leaseId, amount: 15_000, reference: 'DEP1', note: '' }).alreadyRecorded, true);
-    assert.throws(() => receiveDeposit(ctx, { leaseId: w.leaseId, amount: 1, reference: 'DEP2', note: '' }), /already received/);
+    assert.equal(
+      receiveDeposit(ctx, { leaseId: w.leaseId, amount: 15_000, reference: 'DEP1', note: '' })
+        .alreadyRecorded,
+      true,
+    );
+    assert.throws(
+      () => receiveDeposit(ctx, { leaseId: w.leaseId, amount: 1, reference: 'DEP2', note: '' }),
+      /already received/,
+    );
   });
 
   it('a deduction needs a reason and itemised evidence, only after the lease ends', async () => {
     const live = await world();
     receiveDeposit(live.ctx, { leaseId: live.w.leaseId, amount: 15_000, reference: 'D', note: '' });
     assert.throws(
-      () => deductDeposit(live.ctx, { leaseId: live.w.leaseId, category: 'damage', reason: 'Broken window', items: [{ description: 'Window pane', amount: 2_500 }], reference: 'X1' }),
+      () =>
+        deductDeposit(live.ctx, {
+          leaseId: live.w.leaseId,
+          category: 'damage',
+          reason: 'Broken window',
+          items: [{ description: 'Window pane', amount: 2_500 }],
+          reference: 'X1',
+        }),
       /after the lease has ended/,
     );
     const { db, w, ctx } = await ended();
-    assert.throws(() => deductDeposit(ctx, { leaseId: w.leaseId, category: 'damage', reason: 'Broken window', items: [], reference: 'X2' }), /1 and 12/);
-    assert.throws(() => deductDeposit(ctx, { leaseId: w.leaseId, category: 'damage', reason: 'Broken window', items: [{ description: 'x', amount: 5 }], reference: 'X3' }), /description/);
+    assert.throws(
+      () =>
+        deductDeposit(ctx, {
+          leaseId: w.leaseId,
+          category: 'damage',
+          reason: 'Broken window',
+          items: [],
+          reference: 'X2',
+        }),
+      /1 and 12/,
+    );
+    assert.throws(
+      () =>
+        deductDeposit(ctx, {
+          leaseId: w.leaseId,
+          category: 'damage',
+          reason: 'Broken window',
+          items: [{ description: 'x', amount: 5 }],
+          reference: 'X3',
+        }),
+      /description/,
+    );
     const r = deductDeposit(ctx, {
       leaseId: w.leaseId,
       category: 'damage',
       reason: 'Broken window and repainting',
-      items: [{ description: 'Window pane, receipt 4471', amount: 2_500 }, { description: 'Repainting living room', amount: 4_000 }],
+      items: [
+        { description: 'Window pane, receipt 4471', amount: 2_500 },
+        { description: 'Repainting living room', amount: 4_000 },
+      ],
       reference: 'X4',
     });
     assert.equal(r.amount, 6_500);
     assert.equal(depositSummary(db, w.leaseId).heldKes, 8_500);
     assert.ok(verifyBooks(db).ok);
-    const row = get<{ evidence: string; reason: string }>(db, `SELECT evidence, reason FROM deposits WHERE kind = 'deduction'`);
+    const row = get<{ evidence: string; reason: string }>(
+      db,
+      `SELECT evidence, reason FROM deposits WHERE kind = 'deduction'`,
+    );
     assert.equal(JSON.parse(row?.evidence ?? '[]').length, 2);
     assert.throws(
-      () => deductDeposit(ctx, { leaseId: w.leaseId, category: 'damage', reason: 'Too much', items: [{ description: 'Everything', amount: 9_000 }], reference: 'X5' }),
+      () =>
+        deductDeposit(ctx, {
+          leaseId: w.leaseId,
+          category: 'damage',
+          reason: 'Too much',
+          items: [{ description: 'Everything', amount: 9_000 }],
+          reference: 'X5',
+        }),
       /Only KES 8,500/,
     );
   });
@@ -188,10 +295,23 @@ describe('deposits', () => {
     const { db, w, ctx } = await ended();
     applyRun(ctx, '2026-10', { count: 1, total: 15_000 });
     assert.throws(
-      () => deductDeposit(ctx, { leaseId: w.leaseId, category: 'arrears', reason: 'October rent unpaid', items: [{ description: 'Rent October', amount: 16_000 }], reference: 'A0' }),
+      () =>
+        deductDeposit(ctx, {
+          leaseId: w.leaseId,
+          category: 'arrears',
+          reason: 'October rent unpaid',
+          items: [{ description: 'Rent October', amount: 16_000 }],
+          reference: 'A0',
+        }),
       /Only KES 15,000/,
     );
-    deductDeposit(ctx, { leaseId: w.leaseId, category: 'arrears', reason: 'October rent unpaid', items: [{ description: 'Rent October', amount: 15_000 }], reference: 'A1' });
+    deductDeposit(ctx, {
+      leaseId: w.leaseId,
+      category: 'arrears',
+      reason: 'October rent unpaid',
+      items: [{ description: 'Rent October', amount: 15_000 }],
+      reference: 'A1',
+    });
     assert.equal(leaseBalance(db, w.leaseId).outstanding, 0);
     assert.equal(depositSummary(db, w.leaseId).heldKes, 0);
     assert.ok(verifyBooks(db).ok, verifyBooks(db).problems.join());
@@ -199,10 +319,28 @@ describe('deposits', () => {
 
   it('refunds the rest as a new entry, never more than is held, and not twice', async () => {
     const { db, w, ctx } = await ended();
-    deductDeposit(ctx, { leaseId: w.leaseId, category: 'cleaning', reason: 'Cleaning after exit', items: [{ description: 'Cleaner, 1 day', amount: 1_500 }], reference: 'C1' });
-    assert.throws(() => refundDeposit(ctx, { leaseId: w.leaseId, amount: 15_000, reference: 'R0', note: '' }), /Only KES 13,500/);
-    refundDeposit(ctx, { leaseId: w.leaseId, amount: 13_500, reference: 'R1', note: 'Sent by M-Pesa' });
-    assert.equal(refundDeposit(ctx, { leaseId: w.leaseId, amount: 13_500, reference: 'R1', note: '' }).alreadyRecorded, true);
+    deductDeposit(ctx, {
+      leaseId: w.leaseId,
+      category: 'cleaning',
+      reason: 'Cleaning after exit',
+      items: [{ description: 'Cleaner, 1 day', amount: 1_500 }],
+      reference: 'C1',
+    });
+    assert.throws(
+      () => refundDeposit(ctx, { leaseId: w.leaseId, amount: 15_000, reference: 'R0', note: '' }),
+      /Only KES 13,500/,
+    );
+    refundDeposit(ctx, {
+      leaseId: w.leaseId,
+      amount: 13_500,
+      reference: 'R1',
+      note: 'Sent by M-Pesa',
+    });
+    assert.equal(
+      refundDeposit(ctx, { leaseId: w.leaseId, amount: 13_500, reference: 'R1', note: '' })
+        .alreadyRecorded,
+      true,
+    );
     assert.equal(depositSummary(db, w.leaseId).heldKes, 0);
     assert.equal(all(db, 'SELECT id FROM deposits').length, 3);
     assert.ok(verifyBooks(db).ok);
@@ -211,19 +349,58 @@ describe('deposits', () => {
 
 describe('statement import', () => {
   const HEADER = 'Receipt No,Completion Time,Details,Transaction Status,Paid In,A/C No,Phone';
-  const row = (r: string, t: string, amt: number, acct: string, phone = '') => `${r},${t},Pay Bill,Completed,${amt},${acct},${phone}`;
+  const row = (r: string, t: string, amt: number, acct: string, phone = '') =>
+    `${r},${t},Pay Bill,Completed,${amt},${acct},${phone}`;
 
   async function setup() {
     const x = await world();
     // a second unit with its own tenant, and a unit whose lease ended in October
     const t2 = await hashPhone('254712000222');
-    const tenant2 = createTenant(x.ctx, { name: 'Second Tenant', phoneHash: t2, phoneMasked: '2547****222' });
-    const unit2 = createUnit(x.ctx, { propertyId: x.w.propertyId, code: 'A102', rentKes: 12_000, depositKes: 12_000, charges: [] });
-    const lease2 = createLease(x.ctx, { unitId: unit2, tenantId: tenant2, startDate: '2026-01-01', endDate: null, dueDay: 5, graceDays: 0, rentKes: null, depositKes: null });
-    const unit3 = createUnit(x.ctx, { propertyId: x.w.propertyId, code: 'B201', rentKes: 9_000, depositKes: 0, charges: [] });
+    const tenant2 = createTenant(x.ctx, {
+      name: 'Second Tenant',
+      phoneHash: t2,
+      phoneMasked: '2547****222',
+    });
+    const unit2 = createUnit(x.ctx, {
+      propertyId: x.w.propertyId,
+      code: 'A102',
+      rentKes: 12_000,
+      depositKes: 12_000,
+      charges: [],
+    });
+    const lease2 = createLease(x.ctx, {
+      unitId: unit2,
+      tenantId: tenant2,
+      startDate: '2026-01-01',
+      endDate: null,
+      dueDay: 5,
+      graceDays: 0,
+      rentKes: null,
+      depositKes: null,
+    });
+    const unit3 = createUnit(x.ctx, {
+      propertyId: x.w.propertyId,
+      code: 'B201',
+      rentKes: 9_000,
+      depositKes: 0,
+      charges: [],
+    });
     const t3 = createTenant(x.ctx, { name: 'Former Tenant', phoneHash: null, phoneMasked: null });
-    const lease3 = createLease(x.ctx, { unitId: unit3, tenantId: t3, startDate: '2026-01-01', endDate: '2026-10-31', dueDay: 5, graceDays: 0, rentKes: null, depositKes: null });
-    for (const period of ['2026-10', '2026-11']) applyRun(x.ctx, period, { count: period === '2026-10' ? 3 : 2, total: period === '2026-10' ? 36_000 : 27_000 });
+    const lease3 = createLease(x.ctx, {
+      unitId: unit3,
+      tenantId: t3,
+      startDate: '2026-01-01',
+      endDate: '2026-10-31',
+      dueDay: 5,
+      graceDays: 0,
+      rentKes: null,
+      depositKes: null,
+    });
+    for (const period of ['2026-10', '2026-11'])
+      applyRun(x.ctx, period, {
+        count: period === '2026-10' ? 3 : 2,
+        total: period === '2026-10' ? 36_000 : 27_000,
+      });
     return { ...x, lease2, lease3 };
   }
 
@@ -246,20 +423,36 @@ describe('statement import', () => {
     assert.equal(open.length, 4);
     const typo = open.find((e) => e.account_text === 'A1O1');
     assert.equal(typo?.kind, 'unknown_account');
-    assert.deepEqual(typo?.suggestions.map((s) => s.code), ['A101']);
+    assert.deepEqual(
+      typo?.suggestions.map((s) => s.code),
+      ['A101'],
+    );
     const phoneOnly = open.find((e) => e.mpesa_receipt === 'SKA1000004');
     assert.equal(phoneOnly?.kind, 'no_account');
-    assert.deepEqual(phoneOnly?.suggestions.map((s) => s.code), ['A102']);
+    assert.deepEqual(
+      phoneOnly?.suggestions.map((s) => s.code),
+      ['A102'],
+    );
     const ended = open.find((e) => e.account_text === 'B201');
     assert.equal(ended?.kind, 'after_lease_end');
     // nothing fuzzy was applied
-    assert.equal(get<{ n: number }>(db, `SELECT COUNT(*) AS n FROM payments WHERE source_ref IN ('st:SKA1000003','st:SKA1000004','st:SKA1000005','st:SKA1000006')`)?.n, 0);
+    assert.equal(
+      get<{ n: number }>(
+        db,
+        `SELECT COUNT(*) AS n FROM payments WHERE source_ref IN ('st:SKA1000003','st:SKA1000004','st:SKA1000005','st:SKA1000006')`,
+      )?.n,
+      0,
+    );
     assert.ok(verifyBooks(db).ok);
   });
 
   it('importing the same file twice records nothing new', async () => {
     const { db, ctx } = await setup();
-    const csv = [HEADER, row('SKA2000001', '2026-11-27 09:00', 8_000, 'A101'), row('SKA2000002', '2026-11-27 09:05', 100, 'nope')].join('\n');
+    const csv = [
+      HEADER,
+      row('SKA2000001', '2026-11-27 09:00', 8_000, 'A101'),
+      row('SKA2000002', '2026-11-27 09:05', 100, 'nope'),
+    ].join('\n');
     await applyImport(ctx, 'a.csv', csv, 'h', hashPhone);
     const again = await applyImport(ctx, 'a.csv', csv, 'h', hashPhone);
     assert.deepEqual([again.matched, again.exceptions, again.duplicates], [0, 0, 2]);
@@ -269,8 +462,21 @@ describe('statement import', () => {
 
   it('a receipt already recorded through the gateway is a duplicate, not a second payment', async () => {
     const { db, w, ctx } = await setup();
-    recordPayment(ctx, { leaseId: w.leaseId, amount: 1_000, method: 'mpesa_prompt', sourceRef: 'gw:pay_1', mpesaReceipt: 'SKA3000001', receivedAt: ctx.now() });
-    const r = await applyImport(ctx, 'a.csv', [HEADER, row('SKA3000001', '2026-11-27 09:00', 1_000, 'A101')].join('\n'), 'h', hashPhone);
+    recordPayment(ctx, {
+      leaseId: w.leaseId,
+      amount: 1_000,
+      method: 'mpesa_prompt',
+      sourceRef: 'gw:pay_1',
+      mpesaReceipt: 'SKA3000001',
+      receivedAt: ctx.now(),
+    });
+    const r = await applyImport(
+      ctx,
+      'a.csv',
+      [HEADER, row('SKA3000001', '2026-11-27 09:00', 1_000, 'A101')].join('\n'),
+      'h',
+      hashPhone,
+    );
     assert.equal(r.duplicates, 1);
     assert.equal(leaseBalance(db, w.leaseId).paid, 1_000);
   });
@@ -287,13 +493,22 @@ describe('statement import', () => {
     const b = leaseBalance(db, w.leaseId);
     assert.equal(b.paid, 20_000);
     assert.equal(b.outstanding, 10_000);
-    assert.deepEqual(openCharges(db, w.leaseId).map((c) => c.period), ['2026-11']);
+    assert.deepEqual(
+      openCharges(db, w.leaseId).map((c) => c.period),
+      ['2026-11'],
+    );
     assert.ok(verifyBooks(db).ok);
   });
 
   it('a person resolves an exception once; a second attempt is refused; payment after lease end applies explicitly', async () => {
     const { db, lease3, ctx } = await setup();
-    await applyImport(ctx, 'a.csv', [HEADER, row('SKA5000001', '2026-11-20 09:00', 9_000, 'B201')].join('\n'), 'h', hashPhone);
+    await applyImport(
+      ctx,
+      'a.csv',
+      [HEADER, row('SKA5000001', '2026-11-20 09:00', 9_000, 'B201')].join('\n'),
+      'h',
+      hashPhone,
+    );
     const ex = listExceptions(ctx)[0];
     assert.ok(ex);
     assert.equal(ex.kind, 'after_lease_end');
@@ -307,7 +522,13 @@ describe('statement import', () => {
 
   it('dismissing needs a reason and records no money', async () => {
     const { db, ctx } = await setup();
-    await applyImport(ctx, 'a.csv', [HEADER, row('SKA6000001', '2026-11-20 09:00', 100, 'zzz')].join('\n'), 'h', hashPhone);
+    await applyImport(
+      ctx,
+      'a.csv',
+      [HEADER, row('SKA6000001', '2026-11-20 09:00', 100, 'zzz')].join('\n'),
+      'h',
+      hashPhone,
+    );
     const ex = listExceptions(ctx)[0];
     assert.ok(ex);
     dismissException(ctx, ex.id, 'Sent to the wrong paybill; refunded by the sender');
@@ -318,7 +539,15 @@ describe('statement import', () => {
 
   it('previews without writing, and reports unreadable rows', async () => {
     const { db, ctx } = await setup();
-    const p = await previewImport(ctx, [HEADER, row('SKA7000001', '2026-11-27 09:00', 100, 'A101'), row('bad', '2026-11-27 09:00', 100, 'A101')].join('\n'), hashPhone);
+    const p = await previewImport(
+      ctx,
+      [
+        HEADER,
+        row('SKA7000001', '2026-11-27 09:00', 100, 'A101'),
+        row('bad', '2026-11-27 09:00', 100, 'A101'),
+      ].join('\n'),
+      hashPhone,
+    );
     assert.equal(p.matched, 1);
     assert.equal(p.errors.length, 1);
     assert.equal(get<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM payments')?.n, 0);
@@ -334,17 +563,40 @@ describe('leases', () => {
   it('ending a lease marks the tenant former and refuses a second end', async () => {
     const { db, w, ctx } = await world();
     endLease(ctx, w.leaseId, '2026-11-30');
-    assert.equal(get<{ status: string }>(db, `SELECT status FROM tenants WHERE id = ${w.tenantId}`)?.status, 'former');
+    assert.equal(
+      get<{ status: string }>(db, `SELECT status FROM tenants WHERE id = ${w.tenantId}`)?.status,
+      'former',
+    );
     assert.throws(() => endLease(ctx, w.leaseId, '2026-11-30'), /already ended/);
   });
 
   it('refuses an overlapping lease and a duplicate unit code', async () => {
     const { w, ctx } = await world();
     assert.throws(
-      () => createLease(ctx, { unitId: w.unitId, tenantId: w.tenantId, startDate: '2026-06-01', endDate: null, dueDay: 5, graceDays: 0, rentKes: null, depositKes: null }),
+      () =>
+        createLease(ctx, {
+          unitId: w.unitId,
+          tenantId: w.tenantId,
+          startDate: '2026-06-01',
+          endDate: null,
+          dueDay: 5,
+          graceDays: 0,
+          rentKes: null,
+          depositKes: null,
+        }),
       /overlaps/,
     );
-    assert.throws(() => createUnit(ctx, { propertyId: w.propertyId, code: 'A101', rentKes: 1, depositKes: 0, charges: [] }), /already used/);
+    assert.throws(
+      () =>
+        createUnit(ctx, {
+          propertyId: w.propertyId,
+          code: 'A101',
+          rentKes: 1,
+          depositKes: 0,
+          charges: [],
+        }),
+      /already used/,
+    );
   });
 
   it('waiving later still balances', async () => {

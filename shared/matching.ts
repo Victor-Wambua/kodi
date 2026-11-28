@@ -23,10 +23,15 @@ export interface Suggestion {
 
 export type MatchResult =
   | { kind: 'matched'; unitId: number; leaseId: number }
-  | { kind: 'exception'; reason: 'no_account' | 'unknown_account' | 'after_lease_end'; suggestions: Suggestion[] };
+  | {
+      kind: 'exception';
+      reason: 'no_account' | 'unknown_account' | 'after_lease_end';
+      suggestions: Suggestion[];
+    };
 
 /** "a-101", " A 101 ", "a_101." all read as A101. This is normalisation, not guessing. */
-export const normaliseAccount = (raw: string): string => raw.toUpperCase().replace(/[\s\-_.#/]/g, '');
+export const normaliseAccount = (raw: string): string =>
+  raw.toUpperCase().replace(/[\s\-_.#/]/g, '');
 
 /** True when `a` and `b` differ by at most one insertion, deletion, substitution or swap of neighbours. */
 export function withinOneEdit(a: string, b: string): boolean {
@@ -65,14 +70,16 @@ export function matchLine(
 
   if (account !== '') {
     const exact = index.find((u) => u.code === account);
-    if (exact?.leaseId != null) return { kind: 'matched', unitId: exact.unitId, leaseId: exact.leaseId };
-    if (exact?.endedLeaseId != null) {
+    if (exact && exact.leaseId !== null)
+      return { kind: 'matched', unitId: exact.unitId, leaseId: exact.leaseId };
+    if (exact && exact.endedLeaseId !== null) {
       suggest(exact, 'lease_ended');
       return { kind: 'exception', reason: 'after_lease_end', suggestions: rank(byUnit) };
     }
     for (const u of index) if (withinOneEdit(account, u.code)) suggest(u, 'close_code');
   }
-  if (line.phoneHash) for (const u of index) if (u.phoneHash === line.phoneHash) suggest(u, 'phone');
+  if (line.phoneHash)
+    for (const u of index) if (u.phoneHash === line.phoneHash) suggest(u, 'phone');
   return {
     kind: 'exception',
     reason: account === '' ? 'no_account' : 'unknown_account',
@@ -81,8 +88,12 @@ export function matchLine(
 }
 
 const score = (s: Suggestion) =>
-  (s.reasons.includes('phone') ? 2 : 0) + (s.reasons.includes('close_code') ? 2 : 0) + (s.reasons.includes('lease_ended') ? 1 : 0);
+  (s.reasons.includes('phone') ? 2 : 0) +
+  (s.reasons.includes('close_code') ? 2 : 0) +
+  (s.reasons.includes('lease_ended') ? 1 : 0);
 
 function rank(map: Map<number, Suggestion>): Suggestion[] {
-  return [...map.values()].sort((a, b) => score(b) - score(a) || a.code.localeCompare(b.code)).slice(0, 5);
+  return [...map.values()]
+    .sort((a, b) => score(b) - score(a) || a.code.localeCompare(b.code))
+    .slice(0, 5);
 }

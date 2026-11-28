@@ -2,13 +2,22 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import fc from 'fast-check';
 import { CsvError, parseCsv } from '../shared/csv.ts';
-import { matchLine, normaliseAccount, withinOneEdit, type UnitIndexEntry } from '../shared/matching.ts';
+import {
+  matchLine,
+  normaliseAccount,
+  withinOneEdit,
+  type UnitIndexEntry,
+} from '../shared/matching.ts';
 import { mapHeaders, parseStatement, parseStatementTime } from '../shared/statement.ts';
 
 describe('csv', () => {
   it('reads quotes, doubled quotes, CRLF and a BOM', () => {
     const rows = parseCsv('﻿a,b\r\n"x, y","say ""hi"""\r\n\r\n3,4');
-    assert.deepEqual(rows, [['a', 'b'], ['x, y', 'say "hi"'], ['3', '4']]);
+    assert.deepEqual(rows, [
+      ['a', 'b'],
+      ['x, y', 'say "hi"'],
+      ['3', '4'],
+    ]);
   });
   it('refuses an unclosed quote and oversized input', () => {
     assert.throws(() => parseCsv('a,"b'), CsvError);
@@ -29,7 +38,8 @@ describe('csv', () => {
 });
 
 describe('statement parsing', () => {
-  const header = 'Receipt No,Completion Time,Details,Transaction Status,Paid In,Withdrawn,A/C No,Phone';
+  const header =
+    'Receipt No,Completion Time,Details,Transaction Status,Paid In,Withdrawn,A/C No,Phone';
 
   it('finds columns by name, in any order', () => {
     const m = mapHeaders(['Paid In', 'Receipt No.', 'Completion Time', 'BillRefNumber']);
@@ -62,7 +72,12 @@ describe('statement parsing', () => {
     const r = parseStatement(csv);
     assert.equal(r.lines.length, 1);
     assert.deepEqual(
-      { receipt: r.lines[0]?.receipt, amount: r.lines[0]?.amount, account: r.lines[0]?.account, phone: r.lines[0]?.phone },
+      {
+        receipt: r.lines[0]?.receipt,
+        amount: r.lines[0]?.amount,
+        account: r.lines[0]?.account,
+        phone: r.lines[0]?.phone,
+      },
       { receipt: 'SKA1B2C3D4', amount: 8000, account: 'A101', phone: '254712000111' },
     );
     assert.equal(r.skipped.length, 3);
@@ -97,7 +112,10 @@ describe('matching', () => {
     assert.equal(r.kind, 'exception');
     if (r.kind === 'exception') {
       assert.equal(r.reason, 'unknown_account');
-      assert.deepEqual(r.suggestions.map((s) => [s.code, s.reasons]), [['A101', ['close_code']]]);
+      assert.deepEqual(
+        r.suggestions.map((s) => [s.code, s.reasons]),
+        [['A101', ['close_code']]],
+      );
     }
   });
 
@@ -106,11 +124,17 @@ describe('matching', () => {
     assert.equal(phoneOnly.kind, 'exception');
     if (phoneOnly.kind === 'exception') {
       assert.equal(phoneOnly.reason, 'no_account');
-      assert.deepEqual(phoneOnly.suggestions.map((s) => s.code), ['A102']);
+      assert.deepEqual(
+        phoneOnly.suggestions.map((s) => s.code),
+        ['A102'],
+      );
     }
     const both = matchLine(line('A10', 'h-otieno'), index);
     if (both.kind === 'exception') {
-      assert.deepEqual(both.suggestions.map((s) => s.code), ['A102', 'A101']);
+      assert.deepEqual(
+        both.suggestions.map((s) => s.code),
+        ['A102', 'A101'],
+      );
       assert.deepEqual(both.suggestions[0]?.reasons.sort(), ['close_code', 'phone']);
     }
   });
@@ -127,24 +151,42 @@ describe('matching', () => {
   it('a vacant unit that never had a lease cannot take a payment; a near miss still gets a suggestion', () => {
     const r = matchLine(line('B202'), index);
     assert.equal(r.kind, 'exception');
-    if (r.kind === 'exception') assert.deepEqual(r.suggestions.map((s) => s.code), ['B201']);
-    assert.deepEqual(matchLine(line('B202'), index.filter((u) => u.unitId !== 3)), {
+    if (r.kind === 'exception')
+      assert.deepEqual(
+        r.suggestions.map((s) => s.code),
+        ['B201'],
+      );
+    assert.deepEqual(
+      matchLine(
+        line('B202'),
+        index.filter((u) => u.unitId !== 3),
+      ),
+      {
+        kind: 'exception',
+        reason: 'unknown_account',
+        suggestions: [],
+      },
+    );
+    assert.deepEqual(matchLine(line('ZZZ999'), index), {
       kind: 'exception',
       reason: 'unknown_account',
       suggestions: [],
     });
-    assert.deepEqual(matchLine(line('ZZZ999'), index), { kind: 'exception', reason: 'unknown_account', suggestions: [] });
   });
 
   it('never applies anything fuzzy (property): a matched result always has the exact code', () => {
     fc.assert(
-      fc.property(fc.string({ maxLength: 8 }), fc.option(fc.constantFrom('h-wanjiku', 'h-otieno', 'x'), { nil: null }), (account, hash) => {
-        const r = matchLine({ account, phoneHash: hash }, index);
-        if (r.kind === 'matched') {
-          const unit = index.find((u) => u.unitId === r.unitId);
-          assert.equal(unit?.code, normaliseAccount(account));
-        }
-      }),
+      fc.property(
+        fc.string({ maxLength: 8 }),
+        fc.option(fc.constantFrom('h-wanjiku', 'h-otieno', 'x'), { nil: null }),
+        (account, hash) => {
+          const r = matchLine({ account, phoneHash: hash }, index);
+          if (r.kind === 'matched') {
+            const unit = index.find((u) => u.unitId === r.unitId);
+            assert.equal(unit?.code, normaliseAccount(account));
+          }
+        },
+      ),
     );
   });
 
