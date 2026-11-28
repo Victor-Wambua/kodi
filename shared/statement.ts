@@ -59,20 +59,14 @@ export function mapHeaders(header: string[]): Partial<Record<Field, number>> {
 /** Times without a zone are Nairobi time. Accepts `2026-11-28 14:05[:09]`, `28-11-2026 14:05:09` and ISO with a zone. */
 export function parseStatementTime(raw: string): number | null {
   const s = raw.trim();
-  let m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(s);
-  let date: string | undefined;
-  if (m) date = m[1];
-  else {
-    m = /^(\d{2})-(\d{2})-(\d{4})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(s);
-    if (m) {
-      date = `${m[3]}-${m[2]}-${m[1]}`;
-      m = [m[0], date, m[4] as string, m[5] as string, m[6] as string];
-    }
-  }
-  if (m && date && isDate(date)) {
-    const [h, mi, se] = [Number(m[2]), Number(m[3]), Number(m[4] ?? 0)];
-    if (h > 23 || mi > 59 || se > 59) return null;
-    return startOfNairobiDay(date) + ((h * 60 + mi) * 60 + se) * 1000;
+  const iso = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(s);
+  const dmy = /^(\d{2})-(\d{2})-(\d{4})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(s);
+  let parts: { date: string; h: number; mi: number; se: number } | null = null;
+  if (iso) parts = { date: iso[1] as string, h: Number(iso[2]), mi: Number(iso[3]), se: Number(iso[4] ?? 0) };
+  else if (dmy) parts = { date: `${dmy[3]}-${dmy[2]}-${dmy[1]}`, h: Number(dmy[4]), mi: Number(dmy[5]), se: Number(dmy[6] ?? 0) };
+  if (parts) {
+    if (!isDate(parts.date) || parts.h > 23 || parts.mi > 59 || parts.se > 59) return null;
+    return startOfNairobiDay(parts.date) + ((parts.h * 60 + parts.mi) * 60 + parts.se) * 1000;
   }
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(s)) {
     const t = Date.parse(s);
