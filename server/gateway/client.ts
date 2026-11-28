@@ -51,11 +51,12 @@ export interface GatewaySettings {
   key: string;
 }
 
-const TIMEOUT_MS = 12_000;
+export const DEFAULT_TIMEOUT_MS = 12_000;
 
 export function createHttpGateway(
   settings: GatewaySettings,
   fetchImpl: () => typeof fetch = () => globalThis.fetch,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
 ): Gateway {
   const base = settings.baseUrl.replace(/\/+$/, '');
 
@@ -65,7 +66,7 @@ export function createHttpGateway(
     opts: { body?: unknown; headers?: Record<string, string>; auth?: boolean } = {},
   ): Promise<{ data: T; status: number }> {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+    const timer = setTimeout(() => ctl.abort(), timeoutMs);
     let res: Response;
     try {
       res = await fetchImpl()(`${base}${path}`, {
