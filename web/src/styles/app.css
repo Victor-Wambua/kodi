@@ -586,7 +586,7 @@ tr.is-total td {
   table.is-cards td,
   table.is-cards th[scope='row'] {
     display: grid;
-    grid-template-columns: minmax(6.5rem, 38%) 1fr;
+    grid-template-columns: minmax(5rem, 38%) minmax(0, 1fr);
     gap: var(--s3);
     border: 0;
     padding: var(--s1) 0;
