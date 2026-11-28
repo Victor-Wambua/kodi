@@ -51,10 +51,13 @@ function offlineCache(): Plugin {
         './manifest.webmanifest',
         './icon-192.png',
         './icon-512.png',
-        ...Object.keys(bundle).map((f) => `./${f}`),
+        ...Object.keys(bundle)
+          .filter((f) => !f.endsWith('.map'))
+          .map((f) => `./${f}`),
       ].sort();
       const hash = createHash('sha256');
       for (const [name, item] of Object.entries(bundle)) {
+        if (name.endsWith('.map')) continue;
         hash.update(name);
         hash.update(item.type === 'chunk' ? item.code : (item.source as string | Uint8Array));
       }
@@ -90,7 +93,7 @@ export default defineConfig({
   base: './',
   publicDir: at('./public'),
   plugins: [contentPolicy(), offlineCache()],
-  build: { outDir: at('../dist'), emptyOutDir: true, target: 'es2022', sourcemap: false },
+  build: { outDir: at('../dist'), emptyOutDir: true, target: 'es2022', sourcemap: true },
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
 });

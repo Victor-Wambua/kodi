@@ -1,6 +1,7 @@
 /* ---- layout ---------------------------------------------------------------------------------- */
 .app {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   min-height: 100vh;
   min-height: 100dvh;
@@ -1001,4 +1002,47 @@ main:focus,
 }
 .who .btn {
   white-space: nowrap;
+}
+
+.frame,
+.frame > main {
+  min-width: 0;
+}
+@media (pointer: coarse) {
+  .btn--small,
+  .nav a,
+  .tabs a {
+    min-height: 2.75rem;
+  }
+}
+
+/* Touch widths (up to and including 1024 px): buttons and stand-alone links are at least 44 px high. */
+@media (max-width: 64rem) {
+  .btn--small,
+  .link-btn {
+    min-height: 2.75rem;
+  }
+  .section-title a,
+  .page-head a:not(.btn),
+  .attention a:not(.btn) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}
+td,
+th {
+  overflow-wrap: anywhere;
+}
+.mono {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Links inside table cells keep a 24 px target. */
+td a,
+th a {
+  display: inline-block;
+  min-height: 1.5rem;
+  line-height: 1.5rem;
 }

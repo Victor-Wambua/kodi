@@ -98,6 +98,8 @@ export const S = {
     locked: 'You were signed out after a few minutes of no activity. Sign in again.',
     signedOut: 'You have been signed out. Sign in to continue.',
     wrong: 'That username and PIN do not match.',
+    starting: 'Starting the demo in your browser. You can sign in as soon as this line says ready.',
+    ready: 'Ready.',
   },
   roles: {
     owner: 'Owner',

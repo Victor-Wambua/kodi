@@ -9,6 +9,7 @@ export function signInPage(
   demo: Demo,
   onDone: () => void,
   message: 'locked' | 'signed_out' | null,
+  ready: Promise<unknown>,
 ): HTMLElement {
   const form = buildForm({
     name: 'Sign in',
@@ -36,6 +37,8 @@ export function signInPage(
     ],
     onSubmit: async (v) => {
       try {
+        // The page is painted before the demo's database has finished starting; sign-in waits for it.
+        await ready;
         await signIn(v.username as string, v.pin as string);
       } catch (e) {
         if (e instanceof ApiError && e.status === 429) throw new ApiError(429, e.code, e.message);
@@ -71,6 +74,14 @@ export function signInPage(
     ),
   );
 
+  void ready.then(
+    () => {
+      const el = document.getElementById('starting');
+      if (el) el.textContent = S.signin.ready;
+    },
+    () => undefined,
+  );
+
   return h(
     'div',
     { class: 'signin' },
@@ -83,6 +94,7 @@ export function signInPage(
         ? notice('info', null, message === 'locked' ? S.signin.locked : S.signin.signedOut)
         : null,
     ),
+    h('p', { class: 'hint', role: 'status', id: 'starting' }, S.signin.starting),
     form.el,
     h(
       'section',

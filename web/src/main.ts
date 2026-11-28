@@ -2,7 +2,8 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/app.css';
 import './styles/print.css';
-import { startDemo } from './runtime/runtime.ts';
+import { startDemo, type Demo } from './runtime/runtime.ts';
+import { DEMO_PIN } from '../../server/seed/seed.ts';
 import { buildShell } from './shell.ts';
 import { signInPage } from './pages/signin.ts';
 import { overviewPage } from './pages/overview.ts';
@@ -30,12 +31,35 @@ import { announce, clearToasts } from './lib/announce.ts';
 const boot = document.getElementById('boot');
 const mount = document.getElementById('app') as HTMLElement;
 
+const SESSION_KEY = 'kodi-demo:session';
+const hadSession = (): boolean => {
+  try {
+    return sessionStorage.getItem(SESSION_KEY) !== null;
+  } catch {
+    return false;
+  }
+};
+
 async function main(): Promise<void> {
-  const demo = await startDemo();
+  // The sign-in page is painted at once. The demo's database finishes starting behind it, and signing in waits for that.
+  const demoReady = startDemo();
+  demoReady.catch(() => undefined);
+  let real: Demo | null = null;
+  const demo: Demo = {
+    persistence: () => real?.persistence() ?? 'saved',
+    seededOn: '',
+    pin: DEMO_PIN,
+    sampleStatement: () => (real as Demo).sampleStatement(),
+    reset: async () => (await demoReady).reset(),
+  };
   let signedOutReason: 'locked' | 'signed_out' | null = null;
+  let sessionLive = false;
   const shell = buildShell(demo, () => showSignIn(null));
   mount.replaceChildren(shell.root);
-  boot?.remove();
+  if (!hadSession()) {
+    boot?.remove();
+    showSignIn(null);
+  }
 
   function showSignIn(reason: 'locked' | 'signed_out' | null): void {
     sessionLive = false;
@@ -45,12 +69,11 @@ async function main(): Promise<void> {
     const nav = shell.root.querySelector('.nav');
     nav?.replaceChildren();
     shell.root.querySelector('.who')?.replaceChildren();
-    shell.outlet.replaceChildren(signInPage(demo, () => void begin(), reason));
+    shell.outlet.replaceChildren(signInPage(demo, () => void begin(), reason, demoReady));
     document.title = `${S.signin.title} · Kodi`;
     (document.getElementById('page-title') as HTMLElement | null)?.focus();
   }
 
-  let sessionLive = false;
   onSessionEnd((reason) => {
     // Several requests can fail together when a session ends. The first one names the reason; the rest are ignored.
     if (!sessionLive) return;
@@ -202,8 +225,14 @@ async function main(): Promise<void> {
     );
   }
 
-  if (await restore()) await begin();
-  else showSignIn(null);
+  real = await demoReady;
+  if (await restore()) {
+    boot?.remove();
+    await begin();
+  } else if (boot?.isConnected) {
+    boot.remove();
+    showSignIn(null);
+  }
   void go;
   void current;
 
@@ -223,8 +252,13 @@ async function main(): Promise<void> {
 
 main().catch((err: unknown) => {
   console.error(err);
-  if (boot) {
-    boot.setAttribute('role', 'alert');
-    boot.textContent = `The demo could not start in this browser (${err instanceof Error ? err.message : 'unknown error'}). It needs a recent browser with WebAssembly. Try a private window if storage is blocked.`;
-  }
+  const message = `The demo could not start in this browser (${err instanceof Error ? err.message : 'unknown error'}). It needs a recent browser with WebAssembly. Try a private window if storage is blocked.`;
+  const box = h(
+    'div',
+    { class: 'boot', role: 'alert' },
+    h('h1', null, 'Kodi'),
+    h('p', null, message),
+  );
+  mount.replaceChildren(box);
+  boot?.remove();
 });

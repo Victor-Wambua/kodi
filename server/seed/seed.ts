@@ -248,12 +248,17 @@ export interface SeedResult {
 export interface SeedOptions {
   now: number;
   config: Config;
+  /** Called between phases so a browser can paint and respond while the demo data is built. */
+  yieldToMain?: () => Promise<void>;
   /** A precomputed hash of DEMO_PIN, so seeding costs one key derivation, not one per account. */
   pinHash: string;
 }
 
 export async function seedDemo(db: Db, opts: SeedOptions): Promise<SeedResult> {
   const clock = { t: opts.now };
+  const breathe = async () => {
+    if (opts.yieldToMain) await opts.yieldToMain();
+  };
   const ctx: Ctx = { db, now: () => clock.t, actor: SYSTEM_ACTOR, requestId: 'seed' };
   const at = (date: string, hour = 9) => {
     clock.t = startOfNairobiDay(date) + hour * 3_600_000;
@@ -323,6 +328,7 @@ export async function seedDemo(db: Db, opts: SeedOptions): Promise<SeedResult> {
   const newcomers: { spec: UnitSpec; unitId: number; tenantId: number; dueDay: number }[] = [];
 
   for (const { s, p } of specs) {
+    await breathe();
     const startPeriod = addMonths(thisPeriod, -s.monthsAgo);
     const unitId = createUnit(ctx, {
       propertyId: p,
@@ -380,6 +386,7 @@ export async function seedDemo(db: Db, opts: SeedOptions): Promise<SeedResult> {
   // Month by month, oldest first: invoice the month, then the payments that month's tenants make.
   const firstPeriod = addMonths(thisPeriod, -7);
   for (let i = -7; i <= 0; i += 1) {
+    await breathe();
     const period = addMonths(thisPeriod, i);
     const k = -i; // months ago
     at(firstOfPeriod(period), 8);

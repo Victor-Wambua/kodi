@@ -8,8 +8,9 @@ import { leaseBalance } from '../server/domain/ledger.ts';
 import { arrears, leaseEvents, overview } from '../server/domain/reports.ts';
 import { previewRun } from '../server/domain/billing.ts';
 import { sampleStatement } from '../server/seed/sampleStatement.ts';
+import { DEMO_PIN_HASH } from '../server/seed/demoPinHash.ts';
 import { DEMO_PIN, seedDemo } from '../server/seed/seed.ts';
-import { hashSecret, hmacHex } from '../server/lib/crypto.ts';
+import { hashSecret, hmacHex, verifySecret } from '../server/lib/crypto.ts';
 import { OWNER, ctxFor, openTestDb } from './helpers.ts';
 import { TEST_CONFIG } from './httpHelpers.ts';
 
@@ -106,5 +107,11 @@ describe('demo seed (synthetic data)', () => {
       assert.match(row.name, / Demo$/);
       if (row.phone_masked) assert.match(row.phone_masked, /^2547\*\*\*\*\d{3}$/);
     }
+  });
+
+  it('the precomputed demo PIN hash matches the demo PIN and not another', async () => {
+    assert.equal(await verifySecret(DEMO_PIN, DEMO_PIN_HASH), true);
+    assert.equal(await verifySecret('000000', DEMO_PIN_HASH), false);
+    assert.match(DEMO_PIN_HASH, /^pbkdf2-sha256\$210000\$[0-9a-f]{32}\$[0-9a-f]{64}$/);
   });
 });

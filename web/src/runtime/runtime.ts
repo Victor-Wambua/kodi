@@ -13,8 +13,9 @@ import { openSqlJsDb, type SqlJsDb } from '../../../server/db/sqljs.ts';
 import { createHttpGateway } from '../../../server/gateway/client.ts';
 import { createSimulator, type SimulatorState } from '../../../server/gateway/simulator.ts';
 import type { Gateways } from '../../../server/domain/payRequests.ts';
-import { hashSecret, randomHex } from '../../../server/lib/crypto.ts';
+import { randomHex } from '../../../server/lib/crypto.ts';
 import { sampleStatement } from '../../../server/seed/sampleStatement.ts';
+import { DEMO_PIN_HASH } from '../../../server/seed/demoPinHash.ts';
 import { DEMO_PIN, seedDemo } from '../../../server/seed/seed.ts';
 import { nairobiDate } from '../../../shared/time.ts';
 import { CookieJar } from './cookies.ts';
@@ -67,7 +68,9 @@ function loadSimState(): SimulatorState | undefined {
 
 export async function startDemo(): Promise<Demo> {
   installResponseCookieCapture();
+  performance.mark('kodi:start');
   const SQL = await initSqlJs({ locateFile: () => wasmUrl });
+  performance.mark('kodi:wasm-ready');
 
   const stored = await loadSnapshot();
   const reuse = !!stored && stored.schema === SCHEMA_VERSION;
@@ -90,11 +93,11 @@ export async function startDemo(): Promise<Demo> {
     db = openSqlJsDb(SQL);
     phoneKey = randomHex(24);
     const now = Date.now();
-    const pinHash = await hashSecret(DEMO_PIN, DEFAULT_CONFIG.pbkdf2Iterations);
     const result = await seedDemo(db, {
       now,
       config: { ...DEFAULT_CONFIG, phoneHashKey: phoneKey },
-      pinHash,
+      pinHash: DEMO_PIN_HASH,
+      yieldToMain: () => new Promise((resolve) => setTimeout(resolve, 0)),
     });
     knownReceipt = result.knownReceipt;
     seededOn = nairobiDate(now);
@@ -102,6 +105,7 @@ export async function startDemo(): Promise<Demo> {
     run(db, `INSERT INTO settings (key, value) VALUES ('known_receipt', ?)`, knownReceipt);
   }
 
+  performance.mark('kodi:data-ready');
   const config: Config = {
     ...DEFAULT_CONFIG,
     phoneHashKey: phoneKey,
