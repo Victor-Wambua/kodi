@@ -87,11 +87,11 @@ Node 22.13 or newer. The demo PIN is shown on the sign-in page.
 
 ```bash
 npm run check             # prettier, eslint, tsc, then the unit and integration tests
-npm test                  # 193 tests on Node's SQLite (node:test, fast-check property tests)
-npm run test:sqljs        # the same 193 on the browser's SQLite build
+npm test                  # 196 tests on Node's SQLite (node:test, fast-check property tests)
+npm run test:sqljs        # the same 196 on the browser's SQLite build
 npm run test:coverage     # line, branch and function coverage of shared/ and server/
 npm run test:e2e          # Playwright: flows (3 engines), layout at 9 widths, axe on every view
-npm run screenshots       # regenerate docs/screenshots (127 PNGs)
+npm run screenshots       # regenerate docs/screenshots (131 PNGs)
 npm run measure           # bundle sizes and throttled load timing
 ```
 
@@ -109,14 +109,14 @@ Full table with evidence: [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md).
 
 | Area                              | Result                                                                                           | Evidence                                                       |
 | --------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| Domain tests                      | 193 pass on Node SQLite and on sql.js                                                            | `npm test`, `npm run test:sqljs`                               |
+| Domain tests                      | 196 pass on Node SQLite and on sql.js                                                            | `npm test`, `npm run test:sqljs`                               |
 | Coverage of `shared/` + `server/` | 98.8 % lines, 92.9 % branches, 97.9 % functions                                                  | [coverage.txt](docs/evidence/coverage.txt)                     |
 | Browser tests                     | Chromium, Firefox and WebKit run the core flows; Chromium also runs layout and axe               | `npm run test:e2e`                                             |
 | Accessibility                     | axe: 0 violations in 120 scans (30 views, 320 and 1440 px, light and dark)                       | [axe-results.json](docs/evidence/axe-results.json)             |
 | Contrast                          | 33 pairs computed in both themes, all above their thresholds                                     | [contrast.md](docs/evidence/contrast.md)                       |
 | Lighthouse (mobile, sign-in page) | 100 / 100 / 100 / 100 in three runs; LCP 1.5 s (lab)                                             | [lighthouse-mobile.json](docs/evidence/lighthouse-mobile.json) |
 | Shell JavaScript                  | 92 KB gzip (budget 150 KB)                                                                       | `npm run budget`                                               |
-| First-load transfer               | **437 KB gzip, over the 300 KB budget**: 337 KB is the SQLite WebAssembly engine                 | [performance.json](docs/evidence/performance.json)             |
+| First-load transfer               | **427 KB gzip, over the 300 KB budget**: 329 KB is the SQLite WebAssembly engine                 | [performance.json](docs/evidence/performance.json)             |
 | Physical devices                  | **Not verified.** Owner checklist in ACCEPTANCE.md                                               |                                                                |
 | Screen readers                    | **Not verified** (VoiceOver, TalkBack, NVDA). Owner script in ACCEPTANCE.md                      |                                                                |
 | Real statement formats            | **Not verified.** The sample is modelled on the general shape of an export; no real one was used |                                                                |

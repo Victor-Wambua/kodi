@@ -11,7 +11,7 @@ portfolio visitor should see them work without installing anything or sharing a 
 server code (Hono routes, services, SQL) compiled for the browser with SQLite as WebAssembly.
 **Decision.** (c). `fetch('/api/*')` is answered by the Hono app inside the page; the database is sql.js,
 saved to IndexedDB after every write. The same `server/` code runs on Node's `node:sqlite` in the tests.
-**Consequences.** No hosting, no shared state, Reset is a real reset. The cost is a 337 KB (gzip) WebAssembly
+**Consequences.** No hosting, no shared state, Reset is a real reset. The cost is a 329 KB (gzip) WebAssembly
 file (ADR 16) and the demo-only deviations in `docs/THREATS.md` (D1 to D5). There is no multi-device state;
 that would be Pattern B.
 
@@ -138,11 +138,11 @@ product decision to make with a lawful basis, not a default.
 
 ## 16. Paint first, start the database behind it
 
-**Context.** The SQLite WebAssembly file is 337 KB gzip and building the demo data takes about 0.4 s on a
+**Context.** The SQLite WebAssembly file is 329 KB gzip and building the demo data takes about 0.4 s on a
 laptop. **Decision.** The sign-in page is rendered immediately from the script; the database starts behind it
 with a visible "Starting the demo" line, seeds in chunks that yield to the browser, and signing in waits for
 readiness. The demo PIN hash is precomputed. **Result (lab, CPU 4x, Slow 4G).** Sign-in painted at 0.99 s and
-usable at 3.3 s. **Deviation.** First-load transfer is 437 KB gzip, over the 300 KB budget; the shell
+usable at 3.3 s. **Deviation.** First-load transfer is 427 KB gzip, over the 300 KB budget; the shell
 JavaScript is 92 KB, inside its 150 KB budget. The WebAssembly file is the database engine and is cached for
 offline use after the first visit. A smaller engine would mean a different storage design (ADR 1).
 

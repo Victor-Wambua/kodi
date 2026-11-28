@@ -159,3 +159,24 @@ test('200 % text size (and the 320 px reflow) loses no content or function', asy
     await page.getByRole('button', { name: 'Sign out' }).click();
   }
 });
+
+test('turning the phone sideways keeps what was typed and the layout holds', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByText('Ready.', { exact: true }).waitFor();
+  await signInAs(page, 'wanjiku');
+  await page.goto('/#/pay/1');
+  await page.getByLabel('Amount to pay').fill('6500');
+  await page.getByLabel('M-Pesa number').fill('0700 000 101');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.getByLabel('Amount to pay')).toHaveValue('6500');
+  await expect(page.getByLabel('M-Pesa number')).toHaveValue('0700 000 101');
+  const wide = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+  );
+  expect(wide).toBe(false);
+  await page.getByRole('button', { name: 'Send the M-Pesa prompt' }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('button', { name: 'Send the M-Pesa prompt' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByLabel('Amount to pay')).toHaveValue('6500');
+});

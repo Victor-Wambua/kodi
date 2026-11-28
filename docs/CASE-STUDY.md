@@ -27,7 +27,7 @@ specific charge by a rule both sides can read, and a statement either side can p
 **Run the real server code in the browser.** The routes, services and SQL are the code a Node or Worker
 deployment would run; in the demo they sit on SQLite compiled to WebAssembly and answer `fetch('/api/*')` from
 inside the page. That kept the money rules honest (the tests drive the same app through the same requests) and
-needed no hosting. It cost a 337 KB WebAssembly file and a handful of demo-only deviations I list in the threat
+needed no hosting. It cost a 329 KB WebAssembly file and a handful of demo-only deviations I list in the threat
 model instead of hiding. (ADR 1, ADR 16)
 
 **Make allocation a pure function and write its tests first.** "Oldest charge first" is a few lines in
@@ -87,13 +87,13 @@ write both.
 
 | Measure                             | Result                                                                                        |
 | ----------------------------------- | --------------------------------------------------------------------------------------------- |
-| Tests                               | 193 unit and integration (also on the browser's SQLite build); browser tests on three engines |
+| Tests                               | 196 unit and integration (also on the browser's SQLite build); browser tests on three engines |
 | Coverage of `shared/` and `server/` | 98.8 % lines, 92.9 % branches, 97.9 % functions                                               |
 | axe                                 | 0 violations in 120 scans (30 views, 320 and 1440 px, light and dark)                         |
 | Lighthouse mobile (sign-in page)    | 100 / 100 / 100 / 100 in three runs; LCP 1.5 s                                                |
 | Throttled run (CPU 4x, Slow 4G)     | Sign-in painted at 1.0 s, database ready at 3.3 s, LCP 0.9 s, CLS 0.01, INP 48 ms             |
 | Shell JavaScript                    | 92 KB gzip (budget 150 KB)                                                                    |
-| First-load transfer                 | 437 KB gzip, **over the 300 KB budget**: 337 KB of it is the SQLite WebAssembly engine        |
+| First-load transfer                 | 427 KB gzip, **over the 300 KB budget**: 329 KB of it is the SQLite WebAssembly engine        |
 | Offline reload with a session       | 0.1 s, from the service worker                                                                |
 
 Nothing here was measured on a real phone or with a real user.
