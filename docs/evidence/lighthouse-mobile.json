@@ -15,7 +15,7 @@
       "fcp": "0.8 s",
       "lcp": "1.5 s",
       "cls": "0.01",
-      "tbt": "50 ms",
+      "tbt": "70 ms",
       "si": "0.8 s",
       "tti": "1.8 s",
       "weight": "Total size was 430 KiB"
@@ -32,7 +32,7 @@
       "cls": "0.01",
       "tbt": "40 ms",
       "si": "0.8 s",
-      "tti": "1.7 s",
+      "tti": "1.8 s",
       "weight": "Total size was 430 KiB"
     },
     {
@@ -45,7 +45,7 @@
       "fcp": "0.8 s",
       "lcp": "1.5 s",
       "cls": "0.01",
-      "tbt": "70 ms",
+      "tbt": "60 ms",
       "si": "0.8 s",
       "tti": "1.7 s",
       "weight": "Total size was 430 KiB"

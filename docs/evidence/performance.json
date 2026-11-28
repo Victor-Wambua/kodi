@@ -1,60 +1,60 @@
 {
-  "measuredAt": "2026-11-28T18:53:22.554Z",
+  "measuredAt": "2026-11-28T19:12:51.993Z",
   "viewport": "390x844 @2x, mobile emulation",
   "bundle": {
-    "shellJsGzip": 94040,
-    "shellJsRaw": 304031,
-    "cssGzip": 4978,
+    "shellJsGzip": 94159,
+    "shellJsRaw": 304318,
+    "cssGzip": 4994,
     "wasmGzip": 337237,
-    "htmlGzip": 767,
-    "firstLoadGzip": 437554,
-    "firstLoadWithoutWasmGzip": 100317
+    "htmlGzip": 773,
+    "firstLoadGzip": 437695,
+    "firstLoadWithoutWasmGzip": 100458
   },
   "results": {
     "unthrottled": {
-      "signInPaintedMs": 53,
-      "demoReadyMs": 336,
-      "signInToOverviewMs": 240,
+      "signInPaintedMs": 60,
+      "demoReadyMs": 341,
+      "signInToOverviewMs": 244,
       "screenChangeMs": [
-        59,
-        61,
-        60,
-        49
+        53,
+        64,
+        49,
+        43
       ],
       "vitals": {
         "lcp": 64,
         "cls": 0,
-        "inp": 40
+        "inp": 32
       },
       "marks": {
-        "kodi:start": 35,
-        "kodi:wasm-ready": 85,
-        "kodi:data-ready": 256
+        "kodi:start": 33,
+        "kodi:wasm-ready": 86,
+        "kodi:data-ready": 271
       },
-      "transferBytesFirstLoad": 436542
+      "transferBytesFirstLoad": 436677
     },
     "cpu4x-slow4g": {
-      "signInPaintedMs": 988,
-      "demoReadyMs": 3288,
-      "signInToOverviewMs": 268,
+      "signInPaintedMs": 978,
+      "demoReadyMs": 3273,
+      "signInToOverviewMs": 275,
       "screenChangeMs": [
-        62,
-        96,
-        56,
-        72
+        72,
+        103,
+        65,
+        76
       ],
       "vitals": {
-        "lcp": 908,
+        "lcp": 888,
         "cls": 0.0096,
-        "inp": 48
+        "inp": 56
       },
       "marks": {
-        "kodi:start": 833,
-        "kodi:wasm-ready": 2645,
-        "kodi:data-ready": 3061
+        "kodi:start": 834,
+        "kodi:wasm-ready": 2636,
+        "kodi:data-ready": 3073
       },
-      "transferBytesFirstLoad": 436542
+      "transferBytesFirstLoad": 436677
     },
-    "offlineReloadWithSessionMs": 100
+    "offlineReloadWithSessionMs": 159
   }
 }

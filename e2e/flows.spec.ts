@@ -115,12 +115,12 @@ test('import the sample statement and resolve the exceptions queue', async ({ pa
   const typo = page.getByRole('row').filter({ hasText: 'A1O3' });
   await typo.getByRole('button', { name: /Apply to A103/ }).click();
   await page.getByRole('button', { name: /Yes, apply it/ }).click();
-  await expect(page.getByText(/Applied\. The payment is now/)).toBeVisible();
+  await expect(page.locator('.toast', { hasText: /Applied\. The payment is now/ })).toBeVisible();
   const zz = page.getByRole('row').filter({ hasText: 'ZZ99' });
   await zz.getByRole('button', { name: /Dismiss/ }).click();
   await page.getByLabel('Reason').fill('Sent to the wrong paybill; the sender asked for it back');
   await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
-  await expect(page.getByText(/Dismissed\./)).toBeVisible();
+  await expect(page.locator('.toast', { hasText: /Dismissed\./ })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -136,7 +136,7 @@ test('late fees need a confirmation and respect unticked tenants', async ({ page
   await page.getByRole('button', { name: 'Charge the selected fees' }).click();
   await expect(page.getByRole('heading', { name: 'Charge these late fees?' })).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Charge the selected fees' }).click();
-  await expect(page.getByText(/late fees? charged/)).toBeVisible();
+  await expect(page.locator('.toast', { hasText: /late fees? charged/ })).toBeVisible();
 });
 
 test('record a deposit deduction with itemised evidence', async ({ page }) => {
@@ -156,7 +156,7 @@ test('record a deposit deduction with itemised evidence', async ({ page }) => {
   await page.getByLabel('Cost 2 (KES)').fill('4000');
   await expect(page.getByText('Total kept: KES 6,500')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Keep part of the deposit' }).click();
-  await expect(page.getByText(/Part of the deposit was kept/)).toBeVisible();
+  await expect(page.locator('.toast', { hasText: /Part of the deposit was kept/ })).toBeVisible();
   await expect(page.getByText('Window pane, receipt 4471: KES 2,500')).toBeVisible();
 });
 
@@ -172,7 +172,7 @@ test('the owner statement shows collected, commission, expenses and net, and a c
     .getByRole('dialog')
     .getByRole('button', { name: 'Close the month and record the remittance' })
     .click();
-  await expect(page.getByText(/Month closed/).first()).toBeVisible();
+  await expect(page.locator('.toast', { hasText: /Month closed/ })).toBeVisible();
 });
 
 test('a caretaker can record cash one-handed and cannot reach billing or the owner statement', async ({

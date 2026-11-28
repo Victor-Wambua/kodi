@@ -151,7 +151,7 @@ test('states at 390px', async ({ page, context }) => {
     );
   await page.getByLabel('Amount').fill('450');
   await page.getByRole('dialog').getByRole('button', { name: 'Add a charge' }).click();
-  await expect(page.getByText('Charge added.')).toBeVisible();
+  await expect(page.locator('.toast', { hasText: 'Charge added.' })).toBeVisible();
   await page
     .getByText(/Water, October, including the repair/)
     .first()

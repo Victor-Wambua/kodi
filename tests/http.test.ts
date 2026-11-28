@@ -261,6 +261,7 @@ describe('CSRF, origin and body limits', () => {
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
     assert.equal(res.headers.get('x-frame-options'), 'DENY');
+    assert.match(res.headers.get('strict-transport-security') ?? '', /max-age=31536000/);
     assert.equal(res.headers.get('cache-control'), 'no-store');
     assert.ok(res.headers.get('permissions-policy'));
   });

@@ -123,6 +123,7 @@ export function createApp({ db, config, now = Date.now, gateways = {} }: AppDeps
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('Referrer-Policy', 'no-referrer');
     c.header('X-Frame-Options', 'DENY');
+    c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     c.header('Cache-Control', 'no-store');
   });

@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, PIN, test } from './fixtures.ts';
 
 /**
@@ -19,11 +20,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByText('Ready.', { exact: true }).waitFor();
 });
 
-async function tabUntil(
-  page: import('@playwright/test').Page,
-  test: (el: Element) => boolean,
-  max = 40,
-): Promise<void> {
+async function tabUntil(page: Page, test: (el: Element) => boolean, max = 40): Promise<void> {
   for (let i = 0; i < max; i += 1) {
     await page.keyboard.press('Tab');
     const hit = await page.evaluate((src) => {
