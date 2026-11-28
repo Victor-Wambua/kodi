@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const chrome = process.env.CHROME_PATH;
 
-/** Screenshots are regenerated with `npm run screenshots`; they are evidence for docs/ACCEPTANCE.md and docs/UX-REVIEW.md. */
+/** Screenshots are rebuilt with `npm run screenshots`; they are evidence for docs/ACCEPTANCE.md and docs/UX-REVIEW.md. */
 export default defineConfig({
   testDir: 'e2e',
   testMatch: /screenshots\.spec\.ts/,
