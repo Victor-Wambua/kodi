@@ -55,6 +55,11 @@ async function recordTab(): Promise<HTMLElement> {
   const holder = h('div');
   const showForm = () => {
     const filterId = nextId('filter');
+    const noMatch = h(
+      'p',
+      { class: 'field-error', role: 'status', hidden: true },
+      M.record.noMatch,
+    );
     const select = h('select', {
       id: nextId('lease'),
       name: 'leaseId',
@@ -78,6 +83,7 @@ async function recordTab(): Promise<HTMLElement> {
           ),
       );
       if (!select.options.length) select.append(h('option', { value: '' }, M.record.noMatch));
+      noMatch.hidden = select.options.length > 0 && select.options[0]?.value !== '';
     };
     fill('');
     const filter = h('input', {
@@ -172,7 +178,13 @@ async function recordTab(): Promise<HTMLElement> {
           h('p', { class: 'hint', id: 'lease-hint' }, M.record.filterHint),
           filter,
         ),
-        h('div', { class: 'field' }, h('label', { for: select.id }, M.record.lease), select),
+        h(
+          'div',
+          { class: 'field' },
+          h('label', { for: select.id }, M.record.lease),
+          select,
+          noMatch,
+        ),
       ),
       form.el,
     );

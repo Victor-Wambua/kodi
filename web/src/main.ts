@@ -18,7 +18,7 @@ import { morePage } from './pages/more.ts';
 import { receiptPage } from './pages/receipt.ts';
 import { payPage } from './pages/pay.ts';
 import { statementPage, statementsPage, tenantHome } from './pages/tenant.ts';
-import { onSessionEnd } from './lib/api.ts';
+import { ApiError, onSessionEnd } from './lib/api.ts';
 import { h } from './lib/dom.ts';
 import { route, start, go, type RenderResult } from './lib/router.ts';
 import { clearLocal, current, restore } from './lib/session.ts';
@@ -38,6 +38,7 @@ async function main(): Promise<void> {
   boot?.remove();
 
   function showSignIn(reason: 'locked' | 'signed_out' | null): void {
+    sessionLive = false;
     clearLocal();
     shell.root.querySelector('.frame')?.classList.add('no-nav');
     const nav = shell.root.querySelector('.nav');
@@ -48,7 +49,11 @@ async function main(): Promise<void> {
     (document.getElementById('page-title') as HTMLElement | null)?.focus();
   }
 
+  let sessionLive = false;
   onSessionEnd((reason) => {
+    // Several requests can fail together when a session ends. The first one names the reason; the rest are ignored.
+    if (!sessionLive) return;
+    sessionLive = false;
     signedOutReason = reason;
     showSignIn(reason);
     announce(reason === 'locked' ? S.signin.locked : S.signin.signedOut);
@@ -58,6 +63,7 @@ async function main(): Promise<void> {
     const me = await restore();
     if (!me) return showSignIn(signedOutReason);
     signedOutReason = null;
+    sessionLive = true;
     shell.root.querySelector('.frame')?.classList.remove('no-nav');
     shell.mountAuthed();
     registerRoutes();
@@ -86,10 +92,12 @@ async function main(): Promise<void> {
     async (c: {
       query: URLSearchParams;
       params: Record<string, string>;
-    }): Promise<RenderResult> => {
+    }): Promise<RenderResult | null> => {
       try {
         return await fn(c.query, c.params);
       } catch (e) {
+        // The session ended while loading: the sign-in page is already showing, so leave it alone.
+        if (e instanceof ApiError && e.status === 401) return null;
         return {
           title: 'Problem',
           node: h(
@@ -199,14 +207,16 @@ async function main(): Promise<void> {
   void current;
 
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
-    window.addEventListener('load', () => {
+    // The page may have finished loading while the demo database was starting, so do not wait for a `load` that already happened.
+    const register = () =>
       navigator.serviceWorker
         .register(`${import.meta.env.BASE_URL}sw.js`)
         .then((registration) =>
           watchForUpdate(navigator.serviceWorker, registration, () => showUpdateBanner(document)),
         )
         .catch(() => undefined);
-    });
+    if (document.readyState === 'complete') void register();
+    else window.addEventListener('load', () => void register());
   }
 }
 

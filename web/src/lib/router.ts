@@ -4,7 +4,8 @@
  */
 export interface Route {
   pattern: string;
-  render: (ctx: RouteContext) => Promise<RenderResult> | RenderResult;
+  /** Return null to leave the page as it is (for example when the session has just ended and the sign-in page is showing). */
+  render: (ctx: RouteContext) => Promise<RenderResult | null> | RenderResult | null;
 }
 export interface RenderResult {
   title: string;
@@ -82,14 +83,17 @@ async function render(notFound: () => RenderResult): Promise<void> {
     return;
   }
   let result: RenderResult | null = null;
+  let matched = false;
   for (const r of routes) {
     const params = match(r.pattern, path);
     if (params) {
+      matched = true;
       result = await r.render({ params, query, path });
       break;
     }
   }
   if (mine !== token) return;
+  if (matched && result === null) return;
   result ??= notFound();
   path = parseHash().path;
   outlet.replaceChildren(result.node);
