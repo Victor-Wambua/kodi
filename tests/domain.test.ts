@@ -241,7 +241,7 @@ describe('statement import', () => {
     const r = await applyImport(ctx, 'nov.csv', csv, 'h1', hashPhone);
     assert.deepEqual([r.matched, r.exceptions, r.duplicates], [2, 4, 0]);
     assert.equal(leaseBalance(db, w.leaseId).paid, 8_000);
-    assert.equal(leaseBalance(db, lease2).outstanding, 0);
+    assert.equal(leaseBalance(db, lease2).outstanding, 12_000); // two months billed, one paid
     const open = listExceptions(ctx);
     assert.equal(open.length, 4);
     const typo = open.find((e) => e.account_text === 'A1O1');
