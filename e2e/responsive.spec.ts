@@ -107,3 +107,55 @@ for (const width of WIDTHS) {
     expect([...new Set(problems)]).toEqual([]);
   });
 }
+
+test('200 % text size (and the 320 px reflow) loses no content or function', async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    await page.evaluate(async () => {
+      localStorage.clear();
+      sessionStorage.clear();
+      await new Promise<void>((resolve) => {
+        const r = indexedDB.deleteDatabase('kodi-demo');
+        r.onsuccess = r.onerror = r.onblocked = () => resolve();
+      });
+    });
+    await page.goto('/');
+    await signInAs(page, 'owner');
+    await page.evaluate(() =>
+      document.documentElement.style.setProperty('font-size', '200%', 'important'),
+    ); // CSSOM is allowed by the CSP; an injected <style> is not
+    const problems: string[] = [];
+    for (const v of [
+      '/',
+      '/collect',
+      '/money?tab=record',
+      '/billing?tab=fees',
+      '/reports',
+      '/lease/1',
+    ]) {
+      await page.goto(`/#${v}`);
+      await page.waitForTimeout(300);
+      const r = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const out: string[] = [];
+        if (doc.scrollWidth > doc.clientWidth + 1)
+          out.push(`horizontal scroll ${doc.scrollWidth} > ${doc.clientWidth}`);
+        for (const el of document.querySelectorAll(
+          'main h1, main button, main a.btn, main label',
+        )) {
+          const b = el.getBoundingClientRect();
+          if (b.width > 0 && b.right > innerWidth + 1)
+            out.push(
+              `${el.tagName} "${(el.textContent ?? '').trim().slice(0, 20)}" runs past the edge`,
+            );
+        }
+        return out;
+      });
+      for (const i of r) problems.push(`${width}px ${v}: ${i}`);
+    }
+    expect(problems).toEqual([]);
+    await page.getByRole('button', { name: 'Sign out' }).click();
+  }
+});

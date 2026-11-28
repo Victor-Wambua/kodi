@@ -22,6 +22,7 @@
 
 .top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--s3);
@@ -43,6 +44,7 @@
 }
 .who {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--s3);
   font-size: var(--step--1);
@@ -51,9 +53,6 @@
 }
 .who strong {
   color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .frame {
@@ -68,12 +67,15 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 .nav ul {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  display: flex;
+  flex-wrap: wrap;
   list-style: none;
   padding: 0;
   margin: 0;
+}
+.nav li {
+  flex: 1 1 4.5rem;
+  min-width: 0;
 }
 .nav a {
   display: flex;
@@ -99,7 +101,7 @@
 }
 
 main {
-  padding: var(--s5) var(--gutter) calc(5.5rem + env(safe-area-inset-bottom));
+  padding: var(--s5) var(--gutter) calc(var(--nav-h, 3.5rem) + 2rem + env(safe-area-inset-bottom));
   max-width: 78rem;
   width: 100%;
   margin: 0 auto;
@@ -124,7 +126,7 @@ main:focus {
 }
 
 .foot {
-  padding: var(--s4) var(--gutter) calc(4.5rem + env(safe-area-inset-bottom));
+  padding: var(--s4) var(--gutter) calc(var(--nav-h, 3.5rem) + 1rem + env(safe-area-inset-bottom));
   border-top: var(--rule-w) solid var(--rule);
   color: var(--ink-2);
   font-size: var(--step--1);
@@ -134,6 +136,9 @@ main:focus {
 }
 
 @media (min-width: 48rem) {
+  .nav li {
+    flex: none;
+  }
   .frame {
     display: grid;
     grid-template-columns: 13.5rem minmax(0, 1fr);
@@ -208,6 +213,7 @@ main:focus {
 }
 .split {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s6);
 }
 @media (min-width: 64rem) {
@@ -616,6 +622,7 @@ tr.is-total td {
 }
 .glance > div {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   gap: var(--s4);
@@ -629,6 +636,8 @@ tr.is-total td {
   color: var(--ink-2);
 }
 .glance dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--step-2);
@@ -744,7 +753,7 @@ tr.is-total td {
 
 .kv {
   display: grid;
-  grid-template-columns: minmax(7rem, 36%) 1fr;
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
   gap: var(--s1) var(--s4);
   margin: 0;
 }
@@ -753,6 +762,10 @@ tr.is-total td {
 }
 .kv dd {
   margin: 0;
+}
+.kv dt,
+.kv dd {
+  overflow-wrap: anywhere;
 }
 
 .tabs {
@@ -1032,7 +1045,7 @@ main:focus,
 }
 td,
 th {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .mono {
   overflow-wrap: anywhere;
@@ -1042,7 +1055,6 @@ th {
 /* Links inside table cells keep a 24 px target. */
 td a,
 th a {
-  display: inline-block;
-  min-height: 1.5rem;
-  line-height: 1.5rem;
+  display: inline;
+  padding-block: 0.25rem;
 }

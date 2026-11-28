@@ -58,10 +58,10 @@ async function main(): Promise<void> {
   mount.replaceChildren(shell.root);
   if (!hadSession()) {
     boot?.remove();
-    showSignIn(null);
+    showSignIn(null, false);
   }
 
-  function showSignIn(reason: 'locked' | 'signed_out' | null): void {
+  function showSignIn(reason: 'locked' | 'signed_out' | null, moveFocus = true): void {
     sessionLive = false;
     clearToasts();
     clearLocal();
@@ -71,7 +71,8 @@ async function main(): Promise<void> {
     shell.root.querySelector('.who')?.replaceChildren();
     shell.outlet.replaceChildren(signInPage(demo, () => void begin(), reason, demoReady));
     document.title = `${S.signin.title} · Kodi`;
-    (document.getElementById('page-title') as HTMLElement | null)?.focus();
+    // Not on the first paint: focus there would put the skip link behind the reader's starting point.
+    if (moveFocus) (document.getElementById('page-title') as HTMLElement | null)?.focus();
   }
 
   onSessionEnd((reason) => {
@@ -231,7 +232,7 @@ async function main(): Promise<void> {
     await begin();
   } else if (boot?.isConnected) {
     boot.remove();
-    showSignIn(null);
+    showSignIn(null, false);
   }
 
   if ('serviceWorker' in navigator && import.meta.env.PROD) {

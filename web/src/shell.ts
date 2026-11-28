@@ -184,6 +184,17 @@ export function buildShell(demo: Demo, onSignedOut: () => void): Shell {
   };
   setInterval(updateNote, 4000);
 
+  // The phone navigation bar can grow (large text wraps its items), so the page keeps clear of it by its real height.
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      const fixed = getComputedStyle(nav).position === 'fixed';
+      document.documentElement.style.setProperty(
+        '--nav-h',
+        fixed ? `${nav.offsetHeight}px` : '0px',
+      );
+    }).observe(nav);
+  }
+
   function mountAuthed(): void {
     const me = current();
     if (!me) return;

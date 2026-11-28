@@ -218,3 +218,27 @@ test('session expiry shows why', async ({ page }) => {
   ).toBeVisible();
   await shot(page, `${OUT}/states-session-expired`);
 });
+
+test('user preferences: print, forced colours, more contrast', async ({ page }) => {
+  await page.setViewportSize({ width: 794, height: 1123 });
+  await fresh(page);
+  await signIn(page, 'owner');
+  await page.goto('/#/reports');
+  await expect(page.getByRole('heading', { name: 'Owner statement', level: 1 })).toBeVisible();
+  await page.emulateMedia({ media: 'print', colorScheme: 'light' });
+  await shot(page, `${OUT}/prefs-print-owner-statement`);
+  await page.emulateMedia({ media: 'screen' });
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signIn(page, 'wanjiku');
+  await page.goto('/#/statement/1');
+  await expect(page.getByRole('heading', { name: /Statement for A101/, level: 1 })).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await shot(page, `${OUT}/prefs-print-tenant-statement`);
+  await page.emulateMedia({ media: 'screen' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await shot(page, `${OUT}/prefs-forced-colors-tenant-home`);
+  await page.emulateMedia({ forcedColors: 'none', contrast: 'more' });
+  await shot(page, `${OUT}/prefs-more-contrast-tenant-home`);
+});
