@@ -1,4 +1,3 @@
-import type { LeaseInfo } from '../../../server/domain/reports.ts';
 import { parseKes } from '../../../shared/money.ts';
 import { nairobiDate } from '../../../shared/time.ts';
 import { api } from '../lib/api.ts';
@@ -10,7 +9,6 @@ import {
   empty,
   openDialog,
   pageHead,
-  sectionTitle,
   status,
   type FieldSpec,
 } from '../lib/components.ts';
@@ -390,12 +388,10 @@ async function tenantsTab(): Promise<HTMLElement> {
 }
 
 async function leaseTab(): Promise<HTMLElement> {
-  const [units, tenants, leases] = await Promise.all([
+  const [units, tenants] = await Promise.all([
     api.get<UnitRow[]>('/api/units'),
     api.get<TenantRow[]>('/api/tenants'),
-    api.get<LeaseInfo[]>('/api/leases'),
   ]);
-  void leases;
   const L = T.lease;
   const form = buildForm({
     name: 'Start a lease',
@@ -472,7 +468,6 @@ export async function setupPage(query: URLSearchParams): Promise<RenderResult> {
         : tab === 'lease'
           ? await leaseTab()
           : await propertiesTab();
-  void sectionTitle;
   return {
     title: T.title,
     node: h('div', { class: 'stack' }, pageHead(T.title, T.lead), tabs(tab), body),

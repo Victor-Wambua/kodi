@@ -13,13 +13,11 @@ import {
   empty,
   notice,
   pageHead,
-  sectionTitle,
   type PropertyOption,
 } from '../lib/components.ts';
 import { h, nextId, replace } from '../lib/dom.ts';
 import { formatDate, formatKes, formatPeriod } from '../lib/format.ts';
 import { refresh, type RenderResult } from '../lib/router.ts';
-import { allowed } from '../lib/session.ts';
 import { S } from '../strings.ts';
 
 const B = S.billing;
@@ -354,8 +352,6 @@ export async function billingPage(query: URLSearchParams): Promise<RenderResult>
   const tab = query.get('tab') ?? 'run';
   const body =
     tab === 'charge' ? await chargeTab() : tab === 'fees' ? await feesTab() : await runTab();
-  void allowed;
-  void sectionTitle;
   return {
     title: B.title,
     node: h('div', { class: 'stack' }, pageHead(B.title, B.lead), tabs(tab), body),

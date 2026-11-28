@@ -18,7 +18,7 @@ import {
   status,
 } from '../lib/components.ts';
 import { h, nextId, replace } from '../lib/dom.ts';
-import { formatDateTime, formatKes, METHOD_LABEL, plural } from '../lib/format.ts';
+import { formatDateTime, formatKes, METHOD_LABEL } from '../lib/format.ts';
 import { refresh, type RenderResult } from '../lib/router.ts';
 import { allowed, current } from '../lib/session.ts';
 import type { Demo } from '../runtime/runtime.ts';
@@ -620,5 +620,3 @@ export async function moneyPage(query: URLSearchParams, demo: Demo): Promise<Ren
     ),
   };
 }
-
-void plural;

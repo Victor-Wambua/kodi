@@ -21,7 +21,7 @@ import { payPage } from './pages/pay.ts';
 import { statementPage, statementsPage, tenantHome } from './pages/tenant.ts';
 import { ApiError, onSessionEnd } from './lib/api.ts';
 import { h } from './lib/dom.ts';
-import { route, start, go, type RenderResult } from './lib/router.ts';
+import { route, start, type RenderResult } from './lib/router.ts';
 import { clearLocal, current, restore } from './lib/session.ts';
 import { showUpdateBanner, watchForUpdate } from './lib/swUpdate.ts';
 import { S } from './strings.ts';
@@ -233,8 +233,6 @@ async function main(): Promise<void> {
     boot.remove();
     showSignIn(null);
   }
-  void go;
-  void current;
 
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
     // The page may have finished loading while the demo database was starting, so do not wait for a `load` that already happened.

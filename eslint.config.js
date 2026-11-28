@@ -27,5 +27,10 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser } },
   },
   { files: ['**/*.mjs'], languageOptions: { globals: { ...globals.node } } },
+  // page.evaluate callbacks run in the browser
+  {
+    files: ['scripts/measure.mjs', 'scripts/make-images.mjs', 'e2e/**'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
   { files: ['scripts/**', 'tests/**', 'e2e/**', '*.ts'], rules: { 'no-console': 'off' } },
 );

@@ -4,6 +4,7 @@ test.beforeEach(async ({ page, hosts, errors }) => {
   void hosts;
   void errors;
   await page.goto('/');
+  await page.getByText('Ready.', { exact: true }).waitFor();
   await page.evaluate(async () => {
     localStorage.clear();
     await new Promise<void>((resolve) => {

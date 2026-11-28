@@ -24,7 +24,11 @@
     "audit:licences": "node scripts/licences.mjs",
     "secret-scan": "node scripts/secret-scan.mjs",
     "links": "node scripts/check-links.mjs",
-    "check": "npm run lint && npm run typecheck && npm test"
+    "check": "npm run lint && npm run typecheck && npm test",
+    "test:coverage:enforce": "node --import tsx --test --test-concurrency=1 --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=90 --test-coverage-include=\"shared/**/*.ts\" --test-coverage-include=\"server/**/*.ts\" --test-coverage-exclude=\"server/db/sqljs.ts\" \"tests/**/*.test.ts\"",
+    "contrast": "node scripts/contrast.mjs",
+    "budget": "node scripts/budget.mjs",
+    "icons": "node scripts/make-images.mjs"
   },
   "dependencies": {
     "hono": "^4.13.23",
@@ -39,7 +43,6 @@
     "eslint": "^10.15.0",
     "fast-check": "^4.11.0",
     "globals": "^17.14.0",
-    "lighthouse": "^13.6.0",
     "prettier": "^3.10.1",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",

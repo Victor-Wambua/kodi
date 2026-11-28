@@ -1,5 +1,5 @@
 import type { OwnerStatement } from '../../../server/domain/reports.ts';
-import { parseKes, roundDiv } from '../../../shared/money.ts';
+import { parseKes } from '../../../shared/money.ts';
 import { addMonths, currentPeriod, nairobiDate } from '../../../shared/time.ts';
 import { api } from '../lib/api.ts';
 import { toast } from '../lib/announce.ts';
@@ -148,8 +148,6 @@ export async function reportsPage(query: URLSearchParams): Promise<RenderResult>
         })
       : null;
 
-  const preview = roundDiv(s.collectedKes * s.commissionBp, 10_000);
-  void preview;
   const node = h(
     'div',
     { class: 'stack-l' },
