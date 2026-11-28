@@ -4,6 +4,27 @@
   "private": true,
   "description": "Rent collection by M-Pesa prompt, matched to the right unit and month, with arrears ageing and plain tenant statements.",
   "license": "MIT",
+  "author": "Victor Wambua",
+  "homepage": "https://victor-wambua.github.io/kodi/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Victor-Wambua/kodi.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Victor-Wambua/kodi/issues"
+  },
+  "keywords": [
+    "rent",
+    "property-management",
+    "mpesa",
+    "kenya",
+    "arrears",
+    "typescript",
+    "hono",
+    "sqlite",
+    "pwa",
+    "ledger"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22.13"
