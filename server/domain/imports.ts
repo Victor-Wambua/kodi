@@ -23,7 +23,8 @@ export type LineOutcome =
   | { kind: 'duplicate'; receipt: string };
 
 export interface PreviewLine {
-  line: StatementLine & { phoneMasked: string | null };
+  /** The line as read, with the phone number reduced to its mask: the full number never leaves this function. */
+  line: Omit<StatementLine, 'phone'> & { phoneMasked: string | null };
   outcome: LineOutcome;
 }
 
@@ -106,7 +107,8 @@ export async function previewImport(
     const date = nairobiDate(l.paidAt);
     let index = indexByDate.get(date);
     if (!index) indexByDate.set(date, (index = unitIndexAt(ctx, date)));
-    const withMask = { ...l, phoneMasked: l.phone ? maskPhone(l.phone) : null };
+    const { phone: _phone, ...rest } = l;
+    const withMask = { ...rest, phoneMasked: l.phone ? maskPhone(l.phone) : null };
     if (known(ctx, l.receipt)) {
       duplicates += 1;
       lines.push({ line: withMask, outcome: { kind: 'duplicate', receipt: l.receipt } });

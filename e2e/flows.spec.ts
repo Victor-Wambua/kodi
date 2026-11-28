@@ -204,3 +204,35 @@ test('requests go only to this site (no third-party hosts) and sign out clears t
   await signOut(page);
   expect([...hosts]).toEqual(['localhost:4173']);
 });
+
+test('reloading in the middle of a payment resumes it and records it once', async ({ page }) => {
+  await signInAs(page, 'wanjiku');
+  await page.getByRole('link', { name: 'Pay now' }).click();
+  await page.getByLabel('Amount to pay').fill('4000');
+  await page.getByLabel('M-Pesa number').fill('0700000101');
+  await page.getByRole('button', { name: 'Send the M-Pesa prompt' }).click();
+  await expect(page.getByRole('heading', { name: /Confirming with M-Pesa/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/You have a payment in progress/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Paid' })).toBeVisible({ timeout: 20_000 });
+  await page.goto('/#/');
+  await expect(page.locator('main').getByText(/^You owe/)).toContainText('KES 11,000');
+  await page.goto('/#/statement/1');
+  await expect(page.getByRole('link', { name: /M-Pesa payment SIM/ })).toHaveCount(1);
+});
+
+test('with browser storage blocked the demo still runs and says it will not be saved', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'indexedDB', {
+      value: {
+        open: () => {
+          throw new Error('storage blocked');
+        },
+      },
+    });
+  });
+  await signInAs(page, 'owner');
+  await expect(page.getByText(/blocking storage/)).toBeVisible({ timeout: 10_000 });
+});

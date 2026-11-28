@@ -8,7 +8,12 @@ import {
   withinOneEdit,
   type UnitIndexEntry,
 } from '../shared/matching.ts';
-import { mapHeaders, parseStatement, parseStatementTime } from '../shared/statement.ts';
+import {
+  mapHeaders,
+  parseStatement,
+  parseStatementTime,
+  redactPhones,
+} from '../shared/statement.ts';
 
 describe('csv', () => {
   it('reads quotes, doubled quotes, CRLF and a BOM', () => {
@@ -198,5 +203,25 @@ describe('matching', () => {
     assert.ok(!withinOneEdit('A101', 'B202'));
     assert.ok(!withinOneEdit('A101', 'A1'));
     assert.ok(!withinOneEdit('A101', 'AB01X'));
+  });
+});
+
+describe('privacy: a full phone number is never kept', () => {
+  it('masks numbers inside free text, in every accepted form', () => {
+    assert.equal(
+      redactPhones('Pay Bill from 254712000111 - JANE W'),
+      'Pay Bill from 2547****111 - JANE W',
+    );
+    assert.equal(redactPhones('from +254 712 000 111 JANE'), 'from 2547****111 JANE');
+    assert.equal(redactPhones('from 0712-000-111 JANE'), 'from 2547****111 JANE');
+    assert.equal(redactPhones('no number here, KES 15000'), 'no number here, KES 15000');
+  });
+
+  it('the parsed line keeps the sender text with the number masked', () => {
+    const csv =
+      'Receipt No,Completion Time,Details,Paid In,A/C No\nSKX1000001,2026-11-27 08:12,Pay Bill from 254712000111 - JANE W,500,A101\n';
+    const line = parseStatement(csv).lines[0];
+    assert.equal(line?.name, 'Pay Bill from 2547****111 - JANE W');
+    assert.equal(line?.phone, null);
   });
 });

@@ -1,50 +1,60 @@
 {
-  "measuredAt": "2026-11-28T18:34:01.012Z",
+  "measuredAt": "2026-11-28T18:53:22.554Z",
   "viewport": "390x844 @2x, mobile emulation",
   "bundle": {
-    "shellJsGzip": 94096,
-    "shellJsRaw": 304378,
+    "shellJsGzip": 94040,
+    "shellJsRaw": 304031,
     "cssGzip": 4978,
     "wasmGzip": 337237,
-    "htmlGzip": 768,
-    "firstLoadGzip": 437611,
-    "firstLoadWithoutWasmGzip": 100374
+    "htmlGzip": 767,
+    "firstLoadGzip": 437554,
+    "firstLoadWithoutWasmGzip": 100317
   },
   "results": {
     "unthrottled": {
       "signInPaintedMs": 53,
       "demoReadyMs": 336,
-      "signInToOverviewMs": 146,
-      "screenChangeMs": [50, 49, 50, 48],
+      "signInToOverviewMs": 240,
+      "screenChangeMs": [
+        59,
+        61,
+        60,
+        49
+      ],
       "vitals": {
-        "lcp": 60,
+        "lcp": 64,
         "cls": 0,
         "inp": 40
       },
       "marks": {
-        "kodi:start": 33,
-        "kodi:wasm-ready": 75,
-        "kodi:data-ready": 247
+        "kodi:start": 35,
+        "kodi:wasm-ready": 85,
+        "kodi:data-ready": 256
       },
-      "transferBytesFirstLoad": 436598
+      "transferBytesFirstLoad": 436542
     },
     "cpu4x-slow4g": {
-      "signInPaintedMs": 986,
-      "demoReadyMs": 3280,
-      "signInToOverviewMs": 262,
-      "screenChangeMs": [78, 98, 61, 100],
+      "signInPaintedMs": 988,
+      "demoReadyMs": 3288,
+      "signInToOverviewMs": 268,
+      "screenChangeMs": [
+        62,
+        96,
+        56,
+        72
+      ],
       "vitals": {
-        "lcp": 888,
+        "lcp": 908,
         "cls": 0.0096,
-        "inp": 56
+        "inp": 48
       },
       "marks": {
-        "kodi:start": 834,
-        "kodi:wasm-ready": 2636,
-        "kodi:data-ready": 3046
+        "kodi:start": 833,
+        "kodi:wasm-ready": 2645,
+        "kodi:data-ready": 3061
       },
-      "transferBytesFirstLoad": 436598
+      "transferBytesFirstLoad": 436542
     },
-    "offlineReloadWithSessionMs": 133
+    "offlineReloadWithSessionMs": 100
   }
 }

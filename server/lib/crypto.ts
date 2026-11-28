@@ -45,8 +45,8 @@ export function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-/** Cost used for new PIN and password hashes. Measured in docs/THREATS.md; tests pass a small value. */
-export const DEFAULT_PBKDF2_ITERATIONS = 210_000;
+/** Cost used for new PIN hashes (OWASP guidance for PBKDF2-HMAC-SHA256 is 600,000). Measured in docs/THREATS.md; tests pass a small value. */
+export const DEFAULT_PBKDF2_ITERATIONS = 600_000;
 
 /**
  * `pbkdf2-sha256$iterations$salt$hash`. The parameters travel with the hash, so the cost can be

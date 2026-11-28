@@ -35,7 +35,7 @@ export async function receiptPage(paymentId: number): Promise<RenderResult> {
             );
         },
       }),
-      h('a', { class: 'btn', href: 'javascript:history.back()' }, S.common.back),
+      button(S.common.back, { onclick: () => history.back() }),
     ),
     h(
       'section',

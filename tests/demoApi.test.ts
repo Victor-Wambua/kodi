@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createApp } from '../server/app.ts';
-import { get } from '../server/db/core.ts';
+import { all, get } from '../server/db/core.ts';
 import { verifyBooks } from '../server/domain/books.ts';
 import type { Gateways } from '../server/domain/payRequests.ts';
 import { createSimulator } from '../server/gateway/simulator.ts';
@@ -553,5 +553,38 @@ describe('every route, on the demo data', () => {
       ).status,
       400,
     );
+  });
+
+  it('privacy: after setup, an import and a prompt, no full phone number is stored anywhere', async () => {
+    const r = await demoRig();
+    const owner = await r.client('owner');
+    await owner.post('/api/tenants', { name: 'Test Person', phone: '0700 000 777' });
+    const csv = sampleStatement(r.now, r.seeded.knownReceipt);
+    await owner.post('/api/imports', { filename: 's.csv', csv });
+    const t = await r.client('wanjiku');
+    const lease = (await t.get('/api/me/leases')).body.data[0].leaseId;
+    await t.post('/api/pay/requests', {
+      leaseId: lease,
+      amountKes: 1_000,
+      phone: '0700000101',
+      provider: 'simulator',
+    });
+    const tables = all<{ name: string }>(
+      r.db,
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`,
+    );
+    const phone = /(?:\+?254|\b0)[71]\d{8}\b/;
+    const leaks: string[] = [];
+    for (const { name } of tables) {
+      for (const row of all<Record<string, unknown>>(r.db, `SELECT * FROM ${name}`)) {
+        const text = JSON.stringify(row);
+        if (phone.test(text)) leaks.push(`${name}: ${text.slice(0, 120)}`);
+      }
+    }
+    assert.deepEqual(leaks, []);
+    const preview = JSON.stringify(
+      (await owner.post('/api/imports/preview', { filename: 's.csv', csv })).body,
+    );
+    assert.doesNotMatch(preview, phone);
   });
 });

@@ -15,7 +15,7 @@ export interface Config {
 
 export const DEFAULT_CONFIG: Config = {
   phoneHashKey: '',
-  pbkdf2Iterations: 210_000,
+  pbkdf2Iterations: 600_000,
   idleTimeoutMs: 15 * 60_000,
   sessionTtlMs: 12 * 60 * 60_000,
   allowScenarios: false,

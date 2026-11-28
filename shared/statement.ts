@@ -114,6 +114,17 @@ function parseAmount(raw: string): number | 'cents' | null {
   return isKes(n) ? n : null;
 }
 
+/**
+ * A phone number inside free text (a "Details" cell often reads `Pay Bill from 254712000111 - JANE W`) is
+ * masked before the text is kept anywhere, so a full number never reaches the database or the screen.
+ */
+export function redactPhones(text: string): string {
+  return text.replace(
+    /(?:\+?254|\b0)[\s-]?([71]\d{2})[\s-]?(\d{2})\d?[\s-]?(\d{3})\b/g,
+    (_m, a: string, _b: string, c: string) => `254${a.slice(0, 1)}****${c}`,
+  );
+}
+
 /** First Kenyan mobile number found in a cell such as `254712000111 - JANE W`. Masked numbers give null. */
 function phoneIn(raw: string): string | null {
   const m = /(?:\+?254|0)([71]\d{8})\b/.exec(raw.replace(/[\s-]/g, ''));
@@ -197,7 +208,7 @@ export function parseStatement(csv: string): ParsedStatement {
       amount,
       account: cell(r, 'account'),
       phone: phoneIn(other),
-      name: cell(r, 'name').slice(0, 60),
+      name: redactPhones(cell(r, 'name')).slice(0, 60),
     });
   }
   return result;

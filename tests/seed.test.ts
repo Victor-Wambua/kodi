@@ -112,6 +112,6 @@ describe('demo seed (synthetic data)', () => {
   it('the precomputed demo PIN hash matches the demo PIN and not another', async () => {
     assert.equal(await verifySecret(DEMO_PIN, DEMO_PIN_HASH), true);
     assert.equal(await verifySecret('000000', DEMO_PIN_HASH), false);
-    assert.match(DEMO_PIN_HASH, /^pbkdf2-sha256\$210000\$[0-9a-f]{32}\$[0-9a-f]{64}$/);
+    assert.match(DEMO_PIN_HASH, /^pbkdf2-sha256\$600000\$[0-9a-f]{32}\$[0-9a-f]{64}$/);
   });
 });

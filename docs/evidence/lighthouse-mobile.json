@@ -1,0 +1,54 @@
+{
+  "tool": "Lighthouse 13.6.0",
+  "form": "mobile",
+  "throttling": "simulate",
+  "url": "http://localhost:4173/ (production build, vite preview)",
+  "page": "sign-in (the only public page)",
+  "runs": [
+    {
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "fcp": "0.8 s",
+      "lcp": "1.5 s",
+      "cls": "0.01",
+      "tbt": "50 ms",
+      "si": "0.8 s",
+      "tti": "1.8 s",
+      "weight": "Total size was 430 KiB"
+    },
+    {
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "fcp": "0.8 s",
+      "lcp": "1.5 s",
+      "cls": "0.01",
+      "tbt": "40 ms",
+      "si": "0.8 s",
+      "tti": "1.7 s",
+      "weight": "Total size was 430 KiB"
+    },
+    {
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "fcp": "0.8 s",
+      "lcp": "1.5 s",
+      "cls": "0.01",
+      "tbt": "70 ms",
+      "si": "0.8 s",
+      "tti": "1.7 s",
+      "weight": "Total size was 430 KiB"
+    }
+  ]
+}

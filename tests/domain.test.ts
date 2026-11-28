@@ -550,6 +550,11 @@ describe('statement import', () => {
     );
     assert.equal(p.matched, 1);
     assert.equal(p.errors.length, 1);
+    assert.ok(
+      p.lines.every((l) => !('phone' in l.line)),
+      'a preview never carries a full phone number',
+    );
+    assert.doesNotMatch(JSON.stringify(p), /2547\d{8}/);
     assert.equal(get<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM payments')?.n, 0);
   });
 

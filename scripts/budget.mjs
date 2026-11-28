@@ -18,7 +18,9 @@ for (const f of readdirSync(dir)) {
   else if (f.endsWith('.css')) css += gz;
   else if (f.endsWith('.wasm')) wasm += gz;
 }
-console.log(`shell JS ${kb(js)} gzip (budget ${kb(SHELL_JS_BUDGET)}), CSS ${kb(css)}, SQLite WebAssembly ${kb(wasm)} (separate)`);
+console.log(
+  `shell JS ${kb(js)} gzip (budget ${kb(SHELL_JS_BUDGET)}), CSS ${kb(css)}, SQLite WebAssembly ${kb(wasm)} (separate)`,
+);
 if (js > SHELL_JS_BUDGET) {
   console.error('shell JavaScript is over budget');
   process.exit(1);

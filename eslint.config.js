@@ -25,6 +25,23 @@ export default tseslint.config(
   {
     files: ['web/**/*.ts'],
     languageOptions: { globals: { ...globals.browser } },
+    rules: {
+      // The page is built from text nodes and attributes only (web/src/lib/dom.ts), so nothing a tenant
+      // or a statement contains can become markup. Do not bring HTML strings back in.
+      'no-restricted-properties': [
+        'error',
+        { property: 'innerHTML', message: 'Build DOM with h() from web/src/lib/dom.ts.' },
+        { property: 'outerHTML', message: 'Build DOM with h() from web/src/lib/dom.ts.' },
+        { property: 'insertAdjacentHTML', message: 'Build DOM with h() from web/src/lib/dom.ts.' },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.object.name='document'][callee.property.name='write']",
+          message: 'document.write is not allowed.',
+        },
+      ],
+    },
   },
   { files: ['**/*.mjs'], languageOptions: { globals: { ...globals.node } } },
   // page.evaluate callbacks run in the browser

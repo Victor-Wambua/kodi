@@ -152,6 +152,10 @@ test('states at 390px', async ({ page, context }) => {
   await page.getByLabel('Amount').fill('450');
   await page.getByRole('dialog').getByRole('button', { name: 'Add a charge' }).click();
   await expect(page.getByText('Charge added.')).toBeVisible();
+  await page
+    .getByText(/Water, October, including the repair/)
+    .first()
+    .scrollIntoViewIfNeeded();
   await shot(page, `${S}-long-text-lease`);
   await page.getByRole('button', { name: 'Sign out' }).click();
 
