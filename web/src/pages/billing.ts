@@ -268,7 +268,7 @@ async function feesTab(): Promise<HTMLElement> {
     );
   }
   const boxes = new Map<number, HTMLInputElement>();
-  const totalEl = h('p', { 'aria-live': 'polite', class: 'num' });
+  const totalEl = h('p', { 'aria-live': 'polite', class: 'total-line' });
   const keys = new Map<string, string>();
   const chosen = () => p.items.filter((i) => boxes.get(i.sourceChargeId)?.checked);
   const update = () => {

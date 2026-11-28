@@ -330,7 +330,7 @@ function deductDialog(leaseId: number, held: number, owed: number): void {
     const rows = h('div', { class: 'stack-s' });
     const total = h(
       'p',
-      { class: 'num', 'aria-live': 'polite' },
+      { class: 'total-line', 'aria-live': 'polite' },
       `${L.deposit.total}: ${formatKes(0)}`,
     );
     const inputs: { d: HTMLInputElement; a: HTMLInputElement }[] = [];

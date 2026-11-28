@@ -104,7 +104,7 @@ test('import the sample statement and resolve the exceptions queue', async ({ pa
   await page.getByRole('link', { name: 'Import a statement' }).click();
   await page.getByRole('button', { name: 'Load the sample statement' }).click();
   await expect(
-    page.getByText(/will be applied, 4 need a person, 1 already recorded/),
+    page.locator('main p', { hasText: /will be applied, 4 need a person, 1 already recorded/ }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Import these lines' }).click();
   await expect(page.getByRole('heading', { name: 'Money in' })).toBeVisible();

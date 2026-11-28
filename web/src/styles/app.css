@@ -1058,3 +1058,11 @@ th a {
   display: inline;
   padding-block: 0.25rem;
 }
+
+/* A running total under a form: right-aligned, and it wraps instead of widening the page at large text sizes. */
+.total-line {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  max-width: none;
+}
