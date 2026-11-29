@@ -115,3 +115,23 @@ Not done yet. The lead will fill this in after the demo is deployed.
 | CI, release, live demo, repo settings           | Not done                                                                                     | The builder could not create the repository (permission denied; stopped as instructed). Everything is ready to push: workflows, Pages workflow, Dependabot, templates, tag, release notes                                                                                                             |
 | Cross-browser scope                             | Firefox and WebKit run the core flows only                                                   | Layout, keyboard and axe are run on Chromium; the engines differ little for those                                                                                                                                                                                                                     |
 | Copy in one module (QUALITY-BAR 6.9)            | Mostly, not completely                                                                       | Some table headings and short labels are still inline (UX-REVIEW section 9)                                                                                                                                                                                                                           |
+
+## 6. Follow-up after the lead's review (2026-11-29)
+
+The lead's independent pass found two things, both fixed in commit `6ac94cb`:
+
+1. A visible "Ready." line above the sign-in form. It is now announced to screen readers only; the visible line
+   shows only while the demo starts.
+2. The demo banner took about 155 px at 390 px. It is now one line (53 px at 320 to 768 px, 45 px at 1440) with a
+   Details button that holds the full statement, "Try this: six steps", Reset demo and the Source link.
+
+Evidence: a new test on three engines (`e2e/flows.spec.ts`, "the demo banner is one line"); CI green on that
+commit, all five jobs, <https://github.com/Victor-Wambua/kodi/actions/runs/46244137310>; axe re-run at 320 and 1440 px in
+both themes, 120 scans, 0 violations; all 131 screenshots regenerated; the redeployed live page checked in four
+fresh browser contexts (320, 390, 768, 1440 px): the "Ready." element is `sr-only`, the banner and its Details
+content are as above, a tenant signs in, no horizontal scroll, no console errors, only `victor-wambua.github.io`
+contacted.
+
+Dependabot: the five GitHub Actions bumps were merged. PR #6 (TypeScript 7.0.2 and `@types/node` 26) was closed
+with a comment, because all four of its jobs failed and the project supports Node 22 and 24; major bumps of those
+two packages are now ignored in `.github/dependabot.yml`.
