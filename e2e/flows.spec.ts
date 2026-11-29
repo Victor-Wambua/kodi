@@ -236,3 +236,28 @@ test('with browser storage blocked the demo still runs and says it will not be s
   await signInAs(page, 'owner');
   await expect(page.getByText(/blocking storage/)).toBeVisible({ timeout: 10_000 });
 });
+
+test('the demo banner is one line at 390 px, Details holds the rest, and no "Ready." line is shown', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const ready = page.getByText('Ready.', { exact: true });
+  await expect(ready).toBeAttached();
+  await expect(ready).toHaveClass(/sr-only/);
+  const bar = page.getByRole('complementary', { name: 'About this demo' });
+  const box = await bar.boundingBox();
+  expect(box?.height ?? 999).toBeLessThanOrEqual(60);
+  const details = page.getByRole('button', { name: 'Details' });
+  await expect(details).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Reset demo' })).toBeHidden();
+  await details.click();
+  await expect(details).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByText(/Payments are simulated unless you pick a gateway/)).toBeVisible();
+  await expect(page.getByText('Try this: six steps')).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'pay KES 8,000' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reset demo' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Source on GitHub' })).toBeVisible();
+  await details.click();
+  await expect(page.getByRole('button', { name: 'Reset demo' })).toBeHidden();
+});

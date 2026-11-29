@@ -1066,3 +1066,30 @@ th a {
   font-weight: 600;
   max-width: none;
 }
+
+/* The demo banner is one line; the rest sits behind its "Details" button. */
+.demo-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.demo-line p {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.try-title {
+  font-size: var(--step-0);
+  font-family: var(--font-text);
+  margin: var(--s3) 0 var(--s2);
+}
+.demo-bar {
+  padding-block: var(--s1);
+}
+.try-panel p {
+  margin-bottom: var(--s2);
+}
+.try-panel .cluster {
+  margin-top: var(--s3);
+  padding-bottom: var(--s2);
+}

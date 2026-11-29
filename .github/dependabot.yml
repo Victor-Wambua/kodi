@@ -5,6 +5,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # Held back on purpose: TypeScript 7 and the Node 26 type definitions break the build, and the
+      # project supports Node 22 and 24. Revisit when typescript-eslint and the repo's types are ready.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       dev-tooling:
         dependency-type: development

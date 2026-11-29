@@ -77,7 +77,11 @@ export function signInPage(
   void ready.then(
     () => {
       const el = document.getElementById('starting');
-      if (el) el.textContent = S.signin.ready;
+      if (el) {
+        // Once ready the line is no longer shown; it is only announced to a screen reader.
+        el.className = 'sr-only';
+        el.textContent = S.signin.ready;
+      }
     },
     () => undefined,
   );

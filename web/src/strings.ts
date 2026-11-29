@@ -69,11 +69,12 @@ export const S = {
   demo: {
     statement:
       'Demo with invented data, running in your browser. No real money moves. Payments are simulated unless you pick a gateway when paying.',
+    short: 'Demo: invented data, no real money moves.',
+    details: 'Details',
     reset: 'Reset demo',
     resetConfirmTitle: 'Reset the demo?',
     resetConfirmBody:
       'This erases everything you changed in this browser and loads the starting data again.',
-    tryThis: 'Try this',
     notSaved: 'This browser is blocking storage, so changes will be lost when you close the page.',
     tryTitle: 'Try this: six steps',
     steps: [
@@ -98,7 +99,7 @@ export const S = {
     locked: 'You were signed out after a few minutes of no activity. Sign in again.',
     signedOut: 'You have been signed out. Sign in to continue.',
     wrong: 'That username and PIN do not match.',
-    starting: 'Starting the demo in your browser. You can sign in as soon as this line says ready.',
+    starting: 'Starting the demo in your browser. Signing in waits for it.',
     ready: 'Ready.',
   },
   roles: {
