@@ -52,7 +52,7 @@
     "icons": "node scripts/make-images.mjs"
   },
   "dependencies": {
-    "hono": "^4.13.23",
+    "hono": "^5.0.3",
     "sql.js": "^1.17.0"
   },
   "devDependencies": {
